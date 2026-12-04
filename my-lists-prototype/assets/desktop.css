@@ -288,3 +288,20 @@ table.items-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { .scrim, .panel.enter, .toast { animation: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- List management overlays (V4-D1 to V4-D5) ---------- */
+.modal { width: 520px; max-height: calc(100vh - 80px); }
+.modal .panel-head { padding: 24px 24px 16px; border-bottom: 1px solid var(--divider); }
+.modal .panel-body { padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 10px; }
+.modal .panel-body p { font-size: 15px; color: #333; line-height: 1.55; }
+.modal .panel-foot { padding: 16px 24px; }
+.modal .panel-foot .btn { min-width: 96px; }
+.btn-danger { background: var(--error); color: var(--white); }
+.btn-danger:hover { background: #B81F1F; }
+.radio-list { display: flex; flex-direction: column; padding: 0 8px 20px; overflow-y: auto; }
+.radio-row { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--divider); width: 100%; text-align: left; min-height: 56px; }
+.radio-row:hover { background: var(--fill-2); }
+.radio-row .nm { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; }
+.radio-row .ct { display: block; font-size: 13px; color: var(--text-2); }
+.radio { width: 20px; height: 20px; border: 1.5px solid var(--ink); border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.radio.on::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }

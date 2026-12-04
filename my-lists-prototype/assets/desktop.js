@@ -39,9 +39,9 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- Overlay state: one menu or one panel at a time ---------- */
-const ui = { menu: null, sub: null, panel: null, panelShown: false };
+const ui = { menu: null, sub: null, panel: null, panelShown: false, pick: null };
 function openPanel(name, extra = {}) {
-  ui.menu = null; ui.sub = null; ui.panel = name; ui.panelShown = false; Object.assign(ui, extra);
+  ui.menu = null; ui.sub = null; ui.panel = name; ui.panelShown = false; ui.pick = null; Object.assign(ui, extra);
   history.replaceState(null, '', withParams(location.pathname.split('/').pop() + location.search, { panel: name }));
   document.body.classList.add('locked');
   window.rerender();
@@ -375,15 +375,31 @@ document.addEventListener('keydown', e => {
 });
 
 /* =========================================================
-   Name dialogs: create, rename, delete (not in the Figma frames; kept simple)
+   List management overlays (Figma V4-D1 to V4-D5): create, rename, delete, move, copy
    ========================================================= */
 const nameDlg = { value: '', error: '' };
-function nameModal(title, okLabel, stub) {
+const NAME_HELP = "Up to 40 characters. Use a name you'll recognize, like a day or a station.";
+const modalFoot = (ok, label, { danger = false, disabled = false } = {}) => `<div class="panel-foot">
+  <button type="button" class="btn btn-secondary" data-act="close-panel">Cancel</button>
+  <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-act="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
+function nameModal(title, okLabel) {
   return modal(`${panelHead(title)}
-    <div class="panel-body">${stub ? `<span class="note-stub">${esc(COPY.notDesignedYet)}</span>` : ''}
-      ${field({ id: 'name', label: 'List name', placeholder: 'e.g. Monthly Stock', value: nameDlg.value, error: nameDlg.error, attrs: 'maxlength="40" data-autofocus' })}
-      <span class="detail">Up to 40 characters.</span></div>
-    <div class="panel-foot"><button type="button" class="btn btn-secondary" data-act="close-panel">Cancel</button><button type="button" class="btn btn-primary" data-act="name-ok">${esc(okLabel)}</button></div>`);
+    <div class="panel-body">${field({ id: 'name', label: 'List name', placeholder: 'e.g. Color Bar', value: nameDlg.value, error: nameDlg.error, clear: true, attrs: 'maxlength="40" data-autofocus' })}
+      <span class="detail">${esc(NAME_HELP)}</span></div>
+    ${modalFoot('name-ok', okLabel, { disabled: !nameDlg.value.trim() })}`);
+}
+const deleteModal = l => modal(`${panelHead(`Delete ${l.name}?`)}
+  <div class="panel-body"><p>This removes the list and its ${plural(l.items.length, 'item')}. The products stay in your other lists and your past orders. This can't be undone.</p></div>
+  ${modalFoot('delete-ok', 'Delete list', { danger: true })}`);
+/* Radio list picker for Move selected, Copy selected and Buy Again's Add to a list */
+function pickModal({ title, subtitle, lists, okLabel }) {
+  return modal(`${panelHead(title, subtitle)}
+    <div class="radio-list" role="radiogroup" aria-labelledby="panel-title">${lists.map(o => `
+      <button type="button" class="radio-row" role="radio" aria-checked="${ui.pick === o.id}" data-act="pick-list" data-id="${esc(o.id)}" ${ui.pick === o.id ? 'data-autofocus' : ''}>
+        <span class="radio${ui.pick === o.id ? ' on' : ''}" aria-hidden="true"></span>
+        <span class="grow"><span class="nm">${esc(o.name)}${o.isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : ''}</span><span class="ct">${plural(o.items.length, 'item')}</span></span>
+      </button>`).join('') || '<p class="detail" style="padding:16px 24px">No other lists yet.</p>'}</div>
+    ${modalFoot('pick-ok', okLabel, { disabled: !ui.pick })}`);
 }
 function nameSave(selfId, onSave) {
   const v = nameDlg.value.trim();
@@ -391,7 +407,18 @@ function nameSave(selfId, onSave) {
   if (nameDlg.error) { window.rerender(); $('#name').focus(); return; }
   onSave(v);
 }
-document.addEventListener('input', e => { if (e.target.id === 'name') nameDlg.value = e.target.value; });
+/* Typing only toggles the button so the field keeps focus; the clear ✕ appears or goes with a re-render */
+document.addEventListener('input', e => {
+  if (e.target.id !== 'name') return;
+  const had = !!nameDlg.value; nameDlg.value = e.target.value;
+  const ok = $('.modal [data-act="name-ok"]'); if (ok) ok.disabled = !nameDlg.value.trim();
+  if (had !== !!nameDlg.value) window.rerender();
+});
+document.addEventListener('click', e => {
+  const c = e.target.closest('.modal [data-act="clear"][data-for="name"]');
+  if (c) { e.stopPropagation(); nameDlg.value = ''; nameDlg.error = ''; window.rerender(); $('#name').focus(); }
+}, true);
+
 
 /* =========================================================
    V2-1 · My Lists hub
@@ -424,7 +451,7 @@ D.hub = () => {
         <button type="button" class="btn btn-secondary btn-sm add-all" data-act="add-all" data-id="${esc(c.id)}" ${c.rows().length ? '' : 'disabled'}>Add all to Bag</button>
       </div>`).join('')}</div>`;
     const bar = sel.length ? `<span class="note">${plural(sel.length, 'list')} selected · out-of-stock items are skipped.</span><button type="button" class="btn btn-primary" data-act="add-picked">Add selected lists to Bag · ${money(total)}</button>` : '';
-    const overlay = ui.panel === 'create' ? nameModal('Create a list', 'Create', true) : '';
+    const overlay = ui.panel === 'create' ? nameModal('Create a list', 'Create list') : '';
     mount(shell(main, { bar, overlay, mobileHref: 'hub.html' }));
   };
   rerender();
@@ -449,7 +476,7 @@ D.hub = () => {
     if (a === 'name-ok') nameSave(null, v => {
       const id = `${slug(v)}-${Date.now().toString(36).slice(-4)}`;
       S.lists.push({ id, name: v, isDefault: false, updated: 'Today', items: [] }); commit();
-      closePanel({ msg: `${v} created` });
+      setFlash({ msg: `${v} created` }); location.href = dListUrl(id); // creates the list and opens it
     });
   };
   appEl().onkeydown = e => { if (e.target.id === 'name' && e.key === 'Enter') $('[data-act="name-ok"]').click(); };
@@ -487,8 +514,8 @@ D.list = () => {
     const others = S.lists.filter(x => x.id !== l.id);
     const listMenu = l.isDefault ? '' : menu('list', 'List actions', [{ label: 'Rename list', act: 'rename' }, '-', { label: 'Delete list', act: 'delete', danger: true }]);
     const selMenu = menu('sel', 'Actions for selected items', [
-      { label: 'Move selected', subId: 'move', subTitle: 'Move to', sub: others.map(o => ({ label: o.name, act: 'move', to: o.id })) },
-      { label: 'Copy selected', subId: 'copy', subTitle: 'Copy to', sub: others.map(o => ({ label: o.name, act: 'copy', to: o.id })) },
+      { label: 'Move selected', act: 'move-open' },
+      { label: 'Copy selected', act: 'copy-open' },
       '-', { label: 'Remove selected', act: 'remove-sel', danger: true }
     ], { right: true, disabled: !sel.length });
     const body = !l.items.length
@@ -513,8 +540,8 @@ D.list = () => {
       : ui.panel === 'bulk' ? bulkPanel(l)
       : ui.panel === 'upload' ? uploadPanel(l)
       : ui.panel === 'rename' ? nameModal('Rename list', 'Save')
-      : ui.panel === 'delete' ? modal(`${panelHead('Delete list')}<div class="panel-body"><p><b>Delete ${esc(l.name)}?</b> This can't be undone.</p><span class="detail">${plural(l.items.length, 'item')} will be removed with it.</span></div>
-          <div class="panel-foot"><button type="button" class="btn btn-secondary" data-act="close-panel">Cancel</button><button type="button" class="btn btn-secondary" style="color:var(--error)" data-act="delete-ok" data-autofocus>Delete</button></div>`)
+      : ui.panel === 'delete' ? deleteModal(l)
+      : ui.panel === 'move' || ui.panel === 'copy' ? pickModal({ title: `${ui.panel === 'move' ? 'Move' : 'Copy'} ${plural(sel.length, 'item')} to`, subtitle: `From ${l.name}`, lists: others, okLabel: `${ui.panel === 'move' ? 'Move' : 'Copy'} ${plural(sel.length, 'item')}` })
       : '';
     mount(shell(main, { bar, overlay, mobileHref: `list.html?id=${encodeURIComponent(id)}` }));
     sync();
@@ -546,14 +573,17 @@ D.list = () => {
     if (a === 'bulk') startBulk();
     if (a === 'upload') startUpload();
     if (a === 'to-bag') { const n = addToBag(selected().map(i => ({ sku: i.sku, qty: i.qty }))); rerender(); toast(`${plural(n, 'item')} added to your bag`, viewBag); }
-    if (a === 'move' || a === 'copy') {
-      const dest = getList(t.dataset.to);
+    if (a === 'move-open' || a === 'copy-open') openPanel(a.replace('-open', ''));
+    if (a === 'pick-list') { ui.pick = t.dataset.id; rerender(); $('.modal [data-act="pick-list"][aria-checked="true"]').focus(); }
+    if (a === 'pick-ok' && ui.pick) {
+      const mode = ui.panel;
+      const dest = getList(ui.pick);
       const sel = selected();
       const skus = sel.map(i => i.sku);
       mergeIntoList(dest, sel.map(i => ({ sku: i.sku, qty: i.qty })));
-      if (a === 'move') l.items = l.items.filter(i => !skus.includes(i.sku)); else l.items.forEach(i => { if (skus.includes(i.sku)) i.sel = false; });
-      l.updated = 'Today'; commit(); ui.menu = null; ui.sub = null; rerender();
-      toast(`${plural(sel.length, 'item')} ${a === 'move' ? 'moved' : 'copied'} to ${dest.name}`);
+      if (mode === 'move') l.items = l.items.filter(i => !skus.includes(i.sku)); else l.items.forEach(i => { if (skus.includes(i.sku)) i.sel = false; });
+      l.updated = 'Today'; commit();
+      closePanel({ msg: `${plural(sel.length, 'item')} ${mode === 'move' ? 'moved' : 'copied'} to ${dest.name}` });
     }
     if (a === 'remove-sel') {
       const undo = undoList(l); const skus = selected().map(i => i.sku);
@@ -578,6 +608,9 @@ D.list = () => {
   };
   const p = params.get('panel');
   if (p === 'filter') startFilter(st.filters); else if (p === 'bulk') startBulk(); else if (p === 'upload') startUpload();
+  else if ((p === 'move' || p === 'copy') && selected().length) openPanel(p);
+  else if (p === 'rename' && !l.isDefault) { nameDlg.value = l.name; nameDlg.error = ''; openPanel('rename'); }
+  else if (p === 'delete' && !l.isDefault) openPanel('delete');
 };
 
 /* =========================================================
@@ -658,7 +691,7 @@ D['buy-again'] = () => {
     const nSel = selectable.filter(r => S.ba.prodSel[r.sku]).length;
     const sel = selectedProductRows();
     const toList = menu('ba-sel', 'Actions for selected items', [
-      { label: 'Add selected to a list', subId: 'save', subTitle: 'Add to', sub: S.lists.map(o => ({ label: o.name, act: 'save-to', to: o.id })) }
+      { label: 'Add selected to a list', act: 'save-open' }
     ], { right: true, disabled: !sel.length });
     const list = !rows.length ? `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`
       : st.layout === 'table'
@@ -681,7 +714,10 @@ D['buy-again'] = () => {
       ${view === 'orders' ? ordersHtml() : productsHtml()}`;
     const bar = `<span class="note">${view === 'orders' ? 'Selecting an order selects all its items. Quantities start at what you ordered last time.' : 'Use ••• to save selected items to a list instead.'}</span>
       <button type="button" class="btn btn-primary" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button>`;
-    const overlay = ui.panel === 'filter' ? filterPanel(prodRows.map(r => r.sku), view === 'products' ? st.q : '') : '';
+    const nSave = ui.panel === 'save' ? selectedProductRows().length : 0;
+    const overlay = ui.panel === 'filter' ? filterPanel(prodRows.map(r => r.sku), view === 'products' ? st.q : '')
+      : ui.panel === 'save' ? pickModal({ title: `Add ${plural(nSave, 'item')} to`, subtitle: 'From Buy Again', lists: S.lists, okLabel: `Add ${plural(nSave, 'item')}` })
+      : '';
     mount(shell(main, { bar, overlay, mobileHref: `buy-again.html?view=${view}` }));
     sync();
   };
@@ -723,10 +759,12 @@ D['buy-again'] = () => {
     if (a === 'chip') { st.filters[t.dataset.k] = st.filters[t.dataset.k].filter(v => v !== t.dataset.v); rerender(); }
     if (a === 'clear-filters') { st.filters = readFilters(new URLSearchParams()); rerender(); }
     if (a === 'open-filter') startFilter(st.filters);
-    if (a === 'save-to') {
-      const dest = getList(t.dataset.to); const rows = selectedProductRows();
-      mergeIntoList(dest, rows); commit(); ui.menu = null; ui.sub = null; rerender();
-      toast(`${plural(rows.length, 'item')} added to ${dest.name}`);
+    if (a === 'save-open') openPanel('save');
+    if (a === 'pick-list') { ui.pick = t.dataset.id; rerender(); $('.modal [data-act="pick-list"][aria-checked="true"]').focus(); }
+    if (a === 'pick-ok' && ui.pick) {
+      const dest = getList(ui.pick); const rows = selectedProductRows();
+      mergeIntoList(dest, rows); commit();
+      closePanel({ msg: `${plural(rows.length, 'item')} added to ${dest.name}` });
     }
     if (a === 'to-bag') { const n = addToBag(view === 'orders' ? selectedOrderRows() : selectedProductRows()); rerender(); toast(`${plural(n, 'item')} added to your bag`, viewBag); }
   };

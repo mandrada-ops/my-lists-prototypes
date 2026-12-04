@@ -9,7 +9,10 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'bag') toast(COPY.bagOutOfScope);
   if (t.dataset.act === 'close') closeSheet();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.sheet')) closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (typeof BS !== 'undefined' && BS.kind) bsClose(); else if ($('.sheet')) closeSheet();
+});
 
 /* Shared item interactions: select, stepper, trash, heart.
    m = { qty(key), setQty(key, n), toggle(key), remove(key) } */
@@ -67,7 +70,7 @@ PAGES.hub = () => {
     mount(`${siteHeader()}
       <main class="content hub">
         <nav class="crumb" aria-label="Breadcrumb"><a href="hub.html">Home</a> / My Lists</nav>
-        <div class="title-row"><h1 class="grow">${esc(COPY.hubTitle)}</h1><a class="icon-btn" href="${esc(sheetUrl('create-list.html'))}" aria-label="Create a new list">${ICON.plus()}</a></div>
+        <div class="title-row"><h1 class="grow">${esc(COPY.hubTitle)}</h1><button type="button" class="icon-btn" data-act="create" aria-label="Create a new list">${ICON.plus()}</button></div>
         <p class="sub">${esc(COPY.hubSubtitle)}</p>
         <div class="items">${defaults.map(listCard).join('')}${baCard}${mine.map(listCard).join('')}</div>
       </main>`);
@@ -75,7 +78,9 @@ PAGES.hub = () => {
   rerender();
   app().onclick = e => {
     if (e.target.closest('[data-act="reset"]')) { resetState(); location.reload(); }
+    if (e.target.closest('[data-act="create"]')) bsOpen('create', { value: '' });
   };
+  if (params.get('sheet') === 'create') { history.replaceState(null, '', 'hub.html'); bsOpen('create', { value: '' }); }
 };
 
 /* =========================================================
@@ -122,7 +127,7 @@ PAGES.list = () => {
       <main class="content">
         ${backLink()}
         <div class="title-row"><h1 class="grow">${esc(l.name)}</h1>${l.isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : ''}
-          <a class="icon-btn" href="${esc(sheetUrl(`list-actions.html?id=${encodeURIComponent(id)}`))}" aria-label="List actions">${ICON.more()}</a></div>
+          <button type="button" class="icon-btn" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.more()}</button></div>
         <p class="meta-line">${plural(l.items.length, 'item')} · Updated ${esc(l.updated)}</p>
         ${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchPlaceholder, value: st.q, icon: true, clear: true, attrs: 'enterkeyhint="search"' })}
         <div class="tools-row">${sortSelect('sort', COPY.listSorts, st.sort)}${filterButton(sheetUrl(withParams(`filter.html?list=${encodeURIComponent(id)}`, { q: st.q, ...filterParams(st.filters) })), fc)}</div>
@@ -131,7 +136,7 @@ PAGES.list = () => {
           ${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
           <span>Select all (${rows.length})</span><span class="grow"></span><span class="n">${sel.length} selected</span>
           ${sel.length
-            ? `<a class="icon-btn" href="${esc(sheetUrl(`selected-actions.html?id=${encodeURIComponent(id)}&skus=${sel.map(i => i.sku).join(',')}`))}" aria-label="Actions for selected items">${ICON.more()}</a>`
+            ? `<button type="button" class="icon-btn" data-act="sel-actions" aria-label="Actions for selected items" aria-haspopup="dialog">${ICON.more()}</button>`
             : `<button type="button" class="icon-btn" disabled aria-label="Actions for selected items">${ICON.more()}</button>`}
         </div>` : ''}
         ${body}
@@ -157,6 +162,8 @@ PAGES.list = () => {
       commit(); rerender();
     }
     if (a === 'more') { st.more = true; sync(); rerender(); }
+    if (a === 'list-actions') bsOpen('list-actions', { list: l });
+    if (a === 'sel-actions') bsOpen('selected', { list: l, skus: selectedRows().map(i => i.sku) });
     if (a === 'clear') { st.q = ''; sync(); rerender(); $('#search').focus(); }
     if (a === 'chip') { st.filters[t.dataset.k] = st.filters[t.dataset.k].filter(v => v !== t.dataset.v); sync(); rerender(); }
     if (a === 'clear-filters') { st.filters = readFilters(new URLSearchParams()); sync(); rerender(); }
@@ -172,6 +179,15 @@ PAGES.list = () => {
     if (qtyChange(e, model)) return;
     if (e.target.id === 'sort') { st.sort = e.target.value; sync(); rerender(); }
   };
+  /* Deep link: list.html?id=...&sheet=list-actions|selected|move|copy|rename|delete */
+  const sk = params.get('sheet');
+  if (sk) {
+    const skus = (params.get('skus') || '').split(',').filter(s => l.items.some(i => i.sku === s));
+    const pickedSkus = skus.length ? skus : selectedRows().map(i => i.sku);
+    if (sk === 'list-actions') bsOpen('list-actions', { list: l });
+    else if (!l.isDefault && (sk === 'rename' || sk === 'delete')) bsOpen(sk, { list: l, value: l.name });
+    else if (['selected', 'move', 'copy'].includes(sk) && pickedSkus.length) bsOpen(sk, { list: l, skus: pickedSkus });
+  }
 };
 
 /* =========================================================
@@ -364,116 +380,155 @@ const sheet = (header, body, footer = '', footerClass = '') => {
 };
 const listOr404 = id => { const l = getList(id); if (!l) location.replace('hub.html'); return l; };
 
-/* M-6 / M-6b · List actions */
-PAGES['list-actions'] = () => {
-  const l = listOr404(params.get('id')); if (!l) return;
-  const id = encodeURIComponent(l.id);
-  const opt = (go, label, cls = '') => `<button type="button" class="option ${cls}" data-go="${esc(go)}"><span class="grow">${esc(label)}</span>${ICON.right()}</button>`;
-  mount(sheet(sheetHeader(l.name, l.isDefault ? 'List actions · default list' : 'List actions'),
-    `<div class="options">
-      ${opt(`bulk-add.html?list=${id}`, '+ Bulk Add')}
-      ${opt(`upload.html?list=${id}&step=choose`, 'Upload a file')}
-      ${l.isDefault ? '' : `<div class="gap" role="separator"></div>${opt(`rename-list.html?id=${id}`, 'Rename list')}${opt(`delete-list.html?id=${id}`, 'Delete list', 'danger')}`}
-    </div>
-    ${l.isDefault ? `<p class="detail">Default lists can't be renamed or deleted.</p>` : ''}`));
-  app().onclick = e => { const b = e.target.closest('[data-go]'); if (b) swapSheet(b.dataset.go); };
+/* =========================================================
+   Bottom sheets over the current page (Figma M-6, M-6b, M-7, M-14 to M-18)
+   List actions, selected items, move, copy, create, rename and delete
+   open on top of the hub or list instead of replacing it.
+   ========================================================= */
+const BS = { kind: null, list: null, skus: [], value: '', error: '', pick: null };
+const NAME_HELP = "Up to 40 characters. Use a name you'll recognize, like a day or a station.";
+const bsRoot = () => {
+  let r = $('#bs-root');
+  if (!r) { r = document.createElement('div'); r.id = 'bs-root'; ($('.phone') || document.body).appendChild(r); r.onclick = bsClick; r.oninput = bsInput; r.onkeydown = bsKey; }
+  return r;
 };
+const bsHead = (title, subtitle) => `<div class="grab" aria-hidden="true"></div><div class="bs-head">
+  <div class="titles"><h2 id="bs-title">${esc(title)}</h2>${subtitle ? `<div class="subtitle">${esc(subtitle)}</div>` : ''}</div>
+  <button class="close" type="button" data-bs="close" aria-label="Close">✕</button></div>`;
+const bsOpt = (bs, label, { danger = false, chev = false, disabled = false } = {}) =>
+  `<button type="button" class="option${danger ? ' danger' : ''}" data-bs="${bs}" ${disabled ? 'disabled' : ''}><span class="grow">${esc(label)}</span>${chev ? ICON.right() : ''}</button>`;
+const bsFoot = (ok, label, { danger = false, disabled = false } = {}) => `<div class="bs-foot">
+  <button type="button" class="btn btn-secondary" data-bs="close">Cancel</button>
+  <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-bs="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
+const nameField = () => `${field({ id: 'bs-name', label: 'List name', placeholder: 'e.g. Color Bar', value: BS.value, error: BS.error, clear: true, attrs: 'maxlength="40" enterkeyhint="done"' })}
+  <p class="detail">${esc(NAME_HELP)}</p>`;
 
-/* M-7 · Selected items */
-PAGES['selected-actions'] = () => {
-  const l = listOr404(params.get('id')); if (!l) return;
-  const skus = (params.get('skus') || '').split(',').filter(s => l.items.some(i => i.sku === s));
-  const n = skus.length;
-  const id = encodeURIComponent(l.id);
-  mount(sheet(sheetHeader(`${plural(n, 'item')} selected`, l.name),
-    `<div class="options">
-      <button type="button" class="option" data-go="move-copy.html?id=${id}&mode=move&skus=${skus.join(',')}" ${n ? '' : 'disabled'}><span class="grow">Move selected</span>${ICON.right()}</button>
-      <button type="button" class="option" data-go="move-copy.html?id=${id}&mode=copy&skus=${skus.join(',')}" ${n ? '' : 'disabled'}><span class="grow">Copy selected</span>${ICON.right()}</button>
-      <div class="gap" role="separator"></div>
-      <button type="button" class="option danger" data-act="remove" ${n ? '' : 'disabled'}><span class="grow">Remove selected</span></button>
-    </div>`));
-  app().onclick = e => {
-    const b = e.target.closest('[data-go]');
-    if (b) { swapSheet(b.dataset.go); return; }
-    if (e.target.closest('[data-act="remove"]')) {
-      const undo = undoList(l);
-      l.items = l.items.filter(i => !skus.includes(i.sku));
-      commit();
-      closeSheet({ msg: n === 1 ? 'Item removed' : `${n} items removed`, action: undo });
+function bsHtml() {
+  const l = BS.list, n = BS.skus.length;
+  switch (BS.kind) {
+    case 'list-actions': return `${bsHead(l.name, l.isDefault ? 'List actions · default list' : 'List actions')}
+      <div class="bs-body flush"><div class="options">${bsOpt('bulk', '+ Bulk Add')}${bsOpt('upload', 'Upload a file')}
+        ${l.isDefault ? '' : `<div class="sep" role="separator"></div>${bsOpt('rename', 'Rename list')}<div class="sep" role="separator"></div>${bsOpt('delete', 'Delete list', { danger: true })}`}</div></div>`;
+    case 'selected': return `${bsHead(`${plural(n, 'item')} selected`)}
+      <div class="bs-body flush"><div class="options">${bsOpt('move', 'Move selected', { chev: true })}${bsOpt('copy', 'Copy selected', { chev: true })}
+        <div class="sep" role="separator"></div>${bsOpt('remove', 'Remove selected', { danger: true })}</div></div>`;
+    case 'move': case 'copy': {
+      const others = S.lists.filter(x => x.id !== l.id);
+      const verb = BS.kind === 'move' ? 'Move' : 'Copy';
+      return `${bsHead(`${verb} ${plural(n, 'item')} to`, `From ${l.name}`)}
+      <div class="bs-body flush"><div class="radio-list" role="radiogroup" aria-labelledby="bs-title">${others.map(o => `
+        <button type="button" class="radio-row" role="radio" aria-checked="${BS.pick === o.id}" data-bs="pick" data-id="${esc(o.id)}">
+          <span class="radio${BS.pick === o.id ? ' on' : ''}" aria-hidden="true"></span>
+          <span class="grow"><span class="nm">${esc(o.name)}${o.isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : ''}</span><span class="ct">${plural(o.items.length, 'item')}</span></span>
+        </button>`).join('') || '<p class="detail" style="padding:16px">No other lists yet.</p>'}</div></div>
+      ${bsFoot('transfer', `${verb} ${plural(n, 'item')}`, { disabled: !BS.pick })}`;
     }
-  };
-};
-
-/* List picker for Move / Copy selected */
-PAGES['move-copy'] = () => {
-  const l = listOr404(params.get('id')); if (!l) return;
-  const mode = params.get('mode') === 'copy' ? 'copy' : 'move';
-  const skus = (params.get('skus') || '').split(',').filter(s => l.items.some(i => i.sku === s));
-  const others = S.lists.filter(x => x.id !== l.id);
-  mount(sheet(sheetHeader(`${mode === 'move' ? 'Move' : 'Copy'} ${plural(skus.length, 'item')}`, 'Choose a list'),
-    `<div class="options">${others.map(o => `<button type="button" class="option" data-to="${esc(o.id)}"><span class="grow">${esc(o.name)}${o.isDefault ? ` <span class="tag">${esc(COPY.defaultTag)}</span>` : ''}</span><span class="detail">${plural(o.items.length, 'item')}</span></button>`).join('')}</div>`));
-  app().onclick = e => {
-    const b = e.target.closest('[data-to]');
-    if (!b) return;
-    const dest = getList(b.dataset.to);
-    const rows = l.items.filter(i => skus.includes(i.sku)).map(i => ({ sku: i.sku, qty: i.qty }));
-    mergeIntoList(dest, rows);
-    if (mode === 'move') l.items = l.items.filter(i => !skus.includes(i.sku));
-    else l.items.forEach(i => { if (skus.includes(i.sku)) i.sel = false; });
-    l.updated = 'Today';
-    commit();
-    closeSheet({ msg: `${plural(rows.length, 'item')} ${mode === 'move' ? 'moved' : 'copied'} to ${dest.name}` });
-  };
-};
-
-/* Name sheets: rename and create share validation */
-function nameSheet({ title, subtitle, value, okLabel, stub, onSave, selfId }) {
-  let error = '';
-  const draw = () => mount(sheet(sheetHeader(title, subtitle),
-    `${stub ? `<span class="note-stub">${esc(COPY.notDesignedYet)}</span>` : ''}
-     ${field({ id: 'name', label: 'List name', placeholder: 'e.g. Monthly Stock', value, error, attrs: 'maxlength="40" enterkeyhint="done"' })}
-     <p class="detail">Up to 40 characters.</p>`,
-    `<button type="button" class="btn btn-secondary" data-act="close">Cancel</button><button type="button" class="btn btn-primary" data-act="ok">${esc(okLabel)}</button>`, 'split'));
-  draw();
-  setTimeout(() => { const f = $('#name'); if (f) f.focus(); }, 210);
-  const save = () => {
-    const v = value.trim();
-    error = !v ? 'Give your list a name.' : S.lists.some(l => l.id !== selfId && l.name.toLowerCase() === v.toLowerCase()) ? 'You already have a list with this name.' : '';
-    if (error) { draw(); $('#name').focus(); return; }
-    onSave(v);
-  };
-  app().oninput = e => { if (e.target.id === 'name') value = e.target.value; };
-  app().onkeydown = e => { if (e.target.id === 'name' && e.key === 'Enter') save(); };
-  app().onclick = e => { if (e.target.closest('[data-act="ok"]')) save(); };
+    case 'create': return `${bsHead('Create a list')}<div class="bs-body">${nameField()}</div>${bsFoot('create-ok', 'Create list', { disabled: !BS.value.trim() })}`;
+    case 'rename': return `${bsHead('Rename list')}<div class="bs-body">${nameField()}</div>${bsFoot('rename-ok', 'Save', { disabled: !BS.value.trim() })}`;
+    case 'delete': return `${bsHead(`Delete ${l.name}?`)}
+      <div class="bs-body"><p class="sheet-text">This removes the list and its ${plural(l.items.length, 'item')}. The products stay in your other lists and your past orders. This can't be undone.</p></div>
+      ${bsFoot('delete-ok', 'Delete list', { danger: true })}`;
+  }
+  return '';
 }
 
-PAGES['rename-list'] = () => {
-  const l = listOr404(params.get('id')); if (!l) return;
-  if (l.isDefault) { mount(sheet(sheetHeader('Rename list'), `<p class="sheet-text">${esc(l.name)} is a default list. Default lists can't be renamed.</p>`)); return; }
-  nameSheet({ title: 'Rename list', value: l.name, okLabel: 'Save', selfId: l.id, onSave: v => { l.name = v; l.updated = 'Today'; commit(); closeSheet({ msg: 'List renamed' }); } });
-};
+function bsRender(enter) {
+  const root = bsRoot();
+  const phone = $('.phone');
+  const top = phone && matchMedia('(min-width: 520px)').matches ? phone.scrollTop : 0; // inside the desktop frame the sheet sits over the visible part
+  root.innerHTML = `<div class="bs-layer${enter ? ' enter' : ''}" style="--bs-top:${top}px" data-bs="scrim">
+    <div class="bs" role="dialog" aria-modal="true" aria-labelledby="bs-title">${bsHtml()}</div></div>`;
+}
 
-PAGES['create-list'] = () => {
-  nameSheet({ title: 'Create a list', value: '', okLabel: 'Create', stub: true, onSave: v => {
-    S.lists.push({ id: `${slug(v)}-${Date.now().toString(36).slice(-4)}`, name: v, isDefault: false, updated: 'Today', items: [] });
-    commit();
-    closeSheet({ msg: `${v} created` });
-  } });
-};
+function bsOpen(kind, opts = {}) {
+  const was = !!BS.kind;
+  Object.assign(BS, { kind, error: '', pick: null }, opts);
+  document.documentElement.classList.add('bs-open');
+  bsRender(!was);
+  setTimeout(() => { const f = $('#bs-name'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } else { const c = $('.bs .close'); if (c) c.focus({ preventScroll: true }); } }, 60);
+}
+function bsClose(flash) {
+  const layer = $('.bs-layer');
+  const done = () => { bsRoot().innerHTML = ''; BS.kind = null; document.documentElement.classList.remove('bs-open'); if (flash) toast(flash.msg, flash.action); };
+  if (layer && !matchMedia('(prefers-reduced-motion: reduce)').matches) { layer.classList.add('closing'); setTimeout(done, 180); } else done();
+}
+const isOpenSheet = () => !!BS.kind;
 
-PAGES['delete-list'] = () => {
-  const l = listOr404(params.get('id')); if (!l) return;
-  if (l.isDefault) { mount(sheet(sheetHeader('Delete list'), `<p class="sheet-text">${esc(l.name)} is a default list. Default lists can't be deleted.</p>`)); return; }
-  mount(sheet(sheetHeader('Delete list'),
-    `<p class="sheet-text"><b>Delete ${esc(l.name)}?</b> This can't be undone.</p><p class="detail">${plural(l.items.length, 'item')} will be removed with it.</p>`,
-    `<button type="button" class="btn btn-secondary" data-act="close">Cancel</button><button type="button" class="btn btn-secondary btn-danger-text" data-act="delete">Delete</button>`, 'split'));
-  app().onclick = e => {
-    if (!e.target.closest('[data-act="delete"]')) return;
-    S.lists = S.lists.filter(x => x.id !== l.id);
-    commit();
-    closeSheet({ msg: `${l.name} deleted` }, 'hub.html');
-  };
-};
+function bsName(selfId) {
+  const v = BS.value.trim();
+  BS.error = !v ? 'Give your list a name.' : S.lists.some(x => x.id !== selfId && x.name.toLowerCase() === v.toLowerCase()) ? 'You already have a list with this name.' : '';
+  if (BS.error) { bsRender(false); $('#bs-name').focus(); return null; }
+  return v;
+}
+
+function bsClick(e) {
+  const t = e.target.closest('[data-bs]');
+  if (!t) return;
+  const a = t.dataset.bs, l = BS.list;
+  if (a === 'scrim' && e.target !== t) return; // only taps on the dimmed area close it
+  if (a === 'close' || a === 'scrim') return bsClose();
+  if (a === 'bulk') return void (location.href = sheetUrl(`bulk-add.html?list=${encodeURIComponent(l.id)}`));
+  if (a === 'upload') return void (location.href = sheetUrl(`upload.html?list=${encodeURIComponent(l.id)}&step=choose`));
+  if (a === 'rename') return bsOpen('rename', { value: l.name });
+  if (a === 'delete') return bsOpen('delete');
+  if (a === 'move' || a === 'copy') return bsOpen(a);
+  if (a === 'pick') { BS.pick = t.dataset.id; return bsRender(false); }
+  if (a === 'remove') {
+    const undo = undoList(l), n = BS.skus.length;
+    l.items = l.items.filter(i => !BS.skus.includes(i.sku)); commit(); window.rerender();
+    return bsClose({ msg: n === 1 ? 'Item removed' : `${n} items removed`, action: undo });
+  }
+  if (a === 'transfer') {
+    const dest = getList(BS.pick); if (!dest) return;
+    const rows = l.items.filter(i => BS.skus.includes(i.sku)).map(i => ({ sku: i.sku, qty: i.qty }));
+    mergeIntoList(dest, rows);
+    if (BS.kind === 'move') l.items = l.items.filter(i => !BS.skus.includes(i.sku));
+    else l.items.forEach(i => { if (BS.skus.includes(i.sku)) i.sel = false; });
+    l.updated = 'Today'; commit(); window.rerender();
+    return bsClose({ msg: `${plural(rows.length, 'item')} ${BS.kind === 'move' ? 'moved' : 'copied'} to ${dest.name}` });
+  }
+  if (a === 'create-ok') return bsCreate();
+  if (a === 'rename-ok') return bsRename();
+  if (a === 'delete-ok') {
+    S.lists = S.lists.filter(x => x.id !== l.id); commit();
+    setFlash({ msg: `${l.name} deleted` }); location.replace('hub.html');
+  }
+}
+function bsCreate() {
+  const v = bsName(null); if (!v) return;
+  const id = `${slug(v)}-${Date.now().toString(36).slice(-4)}`;
+  S.lists.push({ id, name: v, isDefault: false, updated: 'Today', items: [] }); commit();
+  setFlash({ msg: `${v} created` }); location.href = `list.html?id=${encodeURIComponent(id)}`;
+}
+function bsRename() {
+  const l = BS.list, v = bsName(l.id); if (!v) return;
+  l.name = v; l.updated = 'Today'; commit(); document.title = `${v} · My Lists`; window.rerender();
+  bsClose({ msg: 'List renamed' });
+}
+function bsInput(e) {
+  if (e.target.id !== 'bs-name') return;
+  BS.value = e.target.value;
+  const ok = $('.bs-foot .btn-primary'); if (ok) ok.disabled = !BS.value.trim();
+  const ctl = e.target.closest('.control');
+  if (ctl && !!BS.value !== !!ctl.querySelector('.clear')) { const pos = e.target.selectionStart; bsRender(false); const f = $('#bs-name'); f.focus(); f.setSelectionRange(pos, pos); }
+}
+function bsKey(e) {
+  if (e.target.id === 'bs-name' && e.key === 'Enter') { e.preventDefault(); BS.kind === 'create' ? bsCreate() : bsRename(); }
+}
+/* The field helper marks its clear button data-act="clear"; inside a sheet route it to the sheet */
+document.addEventListener('click', e => {
+  const c = e.target.closest('#bs-root [data-act="clear"]');
+  if (c) { e.stopPropagation(); BS.value = ''; BS.error = ''; bsRender(false); $('#bs-name').focus(); }
+}, true);
+
+/* Older links to the standalone sheet pages land on the page underneath with the sheet open */
+function legacySheet(kind) {
+  const id = params.get('id');
+  const map = { 'list-actions': 'list-actions', 'selected-actions': 'selected', 'rename-list': 'rename', 'delete-list': 'delete', 'create-list': 'create', 'move-copy': params.get('mode') === 'copy' ? 'copy' : 'move' };
+  const base = kind === 'create-list' || !id ? 'hub.html' : `list.html?id=${encodeURIComponent(id)}`;
+  location.replace(withParams(base, { sheet: map[kind], skus: params.get('skus') }));
+}
+['list-actions', 'selected-actions', 'move-copy', 'rename-list', 'create-list', 'delete-list'].forEach(k => { PAGES[k] = () => legacySheet(k); });
 
 /* ---------- Bulk Add and Upload results (shared) ----------
    A row is { key, raw, qty, sel, row?, sku?, error? } */
