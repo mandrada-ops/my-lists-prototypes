@@ -70,8 +70,7 @@ PAGES.hub = () => {
         <div class="title-row"><h1 class="grow">${esc(COPY.hubTitle)}</h1><a class="icon-btn" href="${esc(sheetUrl('create-list.html'))}" aria-label="Create a new list">${ICON.plus()}</a></div>
         <p class="sub">${esc(COPY.hubSubtitle)}</p>
         <div class="items">${defaults.map(listCard).join('')}${baCard}${mine.map(listCard).join('')}</div>
-      </main>
-      <footer class="hub-footer">Clickable wireframe · sample products and prices · <button type="button" data-act="reset">Reset prototype</button></footer>`);
+      </main>`);
   };
   rerender();
   app().onclick = e => {
