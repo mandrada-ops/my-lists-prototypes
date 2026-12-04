@@ -49,7 +49,7 @@ PAGES.hub = () => {
   const card = ({ href, name, isDefault, meta, skus }) => {
     const shown = skus.slice(0, 4).map(s => thumb(product(s), 36)).join('');
     const more = skus.length > 4 ? `<span class="thumb thumb-36 thumb-more">+${skus.length - 4}</span>` : '';
-    return `<a class="list-card" href="${href}">
+    return `<a class="list-card${isDefault ? ' is-default' : ''}" href="${href}">
       <div class="body">
         <div class="head"><b>${esc(name)}</b>${isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : ''}</div>
         <div class="lmeta">${esc(meta)}</div>

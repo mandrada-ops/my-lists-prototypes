@@ -34,10 +34,11 @@ a { color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Phone column: fills a real phone, framed on a desktop */
-.phone { width: 100%; max-width: 390px; min-height: 100vh; margin: 0 auto; background: var(--white); display: flex; flex-direction: column; position: relative; }
+/* Fills the full width of any phone; capped at 390px only in the desktop frame */
+.phone { width: 100%; min-height: 100vh; margin: 0 auto; background: var(--white); display: flex; flex-direction: column; position: relative; }
 @media (min-width: 520px) {
   body { padding: 24px 0; }
-  .phone { min-height: calc(100vh - 48px); border: 1px solid #C8C8C8; border-radius: 28px; overflow: clip; box-shadow: 0 12px 40px rgba(0,0,0,.08); }
+  .phone { max-width: 390px; min-height: calc(100vh - 48px); border: 1px solid #C8C8C8; border-radius: 28px; overflow: clip; box-shadow: 0 12px 40px rgba(0,0,0,.08); }
 }
 .page { flex: 1; display: flex; flex-direction: column; }
 .content { padding: 16px var(--pad) 24px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
@@ -170,6 +171,9 @@ h1 { margin: 0; font-weight: 500; font-size: 28px; line-height: 1.15; text-wrap:
 /* List Card/Mobile (hub) */
 .list-card { border: 1px solid var(--card-border); border-radius: var(--r-card); padding: 14px; display: flex; align-items: center; gap: 10px; text-decoration: none; background: var(--white); }
 .list-card:hover { border-color: #A6A6A6; }
+/* Default lists (Quick Order, Favorites, Buy Again): dark 2px stroke, per Figma */
+.list-card.is-default { border: 2px solid var(--ink); padding: 13px; }
+.list-card.is-default:hover { border-color: var(--ink); }
 .list-card .body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
 .list-card .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .list-card .head b { font-size: 17px; font-weight: 600; }
@@ -266,7 +270,7 @@ h1 { margin: 0; font-weight: 500; font-size: 28px; line-height: 1.15; text-wrap:
 .sel-filters .head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
 
 /* Toast */
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; width: min(358px, calc(100% - 32px)); background: var(--ink); color: var(--white); border-radius: 24px; padding: 12px 18px; display: flex; align-items: center; gap: 14px; font-size: 14px; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: toast-in .2s ease-out; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; width: calc(100% - 32px); max-width: 358px; background: var(--ink); color: var(--white); border-radius: 24px; padding: 12px 18px; display: flex; align-items: center; gap: 14px; font-size: 14px; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: toast-in .2s ease-out; }
 .toast .msg { flex: 1; }
 .toast button { color: var(--white); font-weight: 600; text-decoration: underline; font-size: 14px; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
