@@ -1,0 +1,386 @@
+<title>Quick Order Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: working wireframe prototype, greyscale, calm
+   IDEA: the CosmoProf Quick Order revamp wireframes, made clickable
+   PICTURE: the working screens themselves
+   COLOUR and TYPE: white, near-black ink, greys; Jost like cosmoprofbeauty.com
+   LAYOUT: global header, 1200px content, sticky action bars */
+:root{color-scheme:light;--ink:#1a1a1a;--mid:#666;--soft:#8a8a8a;--line:#d9d9d9;--fill:#f4f4f4;--red:#b31a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.45 Jost,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:inherit}
+:focus-visible{outline:2px solid #2a62d9;outline-offset:2px}
+.hdr{background:#141414;color:#fff;display:flex;align-items:center;gap:28px;padding:14px max(4vw,16px)}
+.logo{font-weight:700;font-size:21px;letter-spacing:.5px;text-decoration:none}
+.hsearch{flex:0 1 340px;background:#fff;color:#888;border-radius:18px;padding:7px 16px;font-size:14px}
+.hdr nav{margin-left:auto;display:flex;gap:24px;font-size:14px}
+.hdr nav a{text-decoration:none}.hdr nav a.on{font-weight:600}
+.cats{display:flex;gap:30px;padding:11px max(4vw,16px);border-bottom:1px solid #e6e6e6;font-size:14px;overflow-x:auto;white-space:nowrap}
+.proto{background:#fff6d6;font-size:13px;color:#5c4a00;padding:6px max(4vw,16px)}
+main{max-width:1280px;margin:0 auto;padding:28px 40px 140px}
+.crumb{font-size:13px;color:var(--soft);margin-bottom:14px}.crumb a{text-decoration:none}.crumb a:hover{text-decoration:underline}
+h1{font-weight:500;font-size:36px;line-height:1.1;margin:0}
+.sub{color:var(--mid);margin:6px 0 0}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.grow{flex:1}
+.btn{height:44px;padding:0 22px;border-radius:4px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.p{background:#1a1a1a;color:#fff}.btn.s{background:#fff;border:1px solid #1a1a1a}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.ib{width:36px;height:36px;border:1px solid #1a1a1a;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#fff}
+.ib.on{background:#1a1a1a;color:#fff}
+.lg{width:44px;height:44px}
+.link{text-decoration:underline;font-weight:500;font-size:14px}
+.input{height:44px;border:1px solid #999;border-radius:4px;padding:0 14px;background:#fff;width:100%}
+.input.sm{height:36px}
+.sel{height:36px;border:1px solid #999;border-radius:4px;padding:0 32px 0 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;font-weight:500;font-size:14px}
+.lbl{font-size:13px;color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:28px 0 40px}
+.tile{border:1px solid #cfcfcf;border-radius:8px;padding:22px;text-align:left;display:flex;flex-direction:column;gap:6px;transition:border-color .15s}
+.tile:hover{border-color:#1a1a1a}
+.tile .ico{width:40px;height:40px;border-radius:50%;background:#e4e4e4;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.tile b{font-size:20px;font-weight:600}.tile span{color:var(--mid);font-size:14px}.tile u{font-weight:500;font-size:14px;margin-top:4px}
+h2{font-size:24px;font-weight:600;margin:0}
+.note{font-size:13px;color:var(--soft);margin:6px 0 16px}
+.lcard{border:1px solid #d5d5d5;border-radius:8px;padding:18px 20px;margin-bottom:12px;display:grid;gap:14px;cursor:pointer}
+.lcard:hover{border-color:#999}
+.badge{font-size:11px;font-weight:500;background:#e9e9e9;color:#555;border-radius:10px;padding:2px 8px}
+.thumbs{display:flex;gap:8px}.th{width:52px;height:52px;border-radius:4px;background:#e2e2e2;display:flex;align-items:center;justify-content:center;font-size:11px;color:#777;font-weight:600}
+.th.more{background:#f1f1f1;color:#555;font-size:14px}
+.ctrls{display:flex;gap:12px;align-items:center;margin:22px 0 14px;flex-wrap:wrap}
+.ctrls .input{max-width:520px}
+.selbar{display:flex;align-items:center;gap:16px;background:var(--fill);border-radius:6px;padding:10px 16px;margin-bottom:14px}
+.cb{width:20px;height:20px;border:1.5px solid #555;border-radius:3px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on,.cb.mid{background:#1a1a1a;border-color:#1a1a1a}
+.cb.on::after{content:"";width:10px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cb.mid::after{content:"";width:10px;height:2px;background:#fff;border-radius:1px}
+.cb[disabled]{opacity:.3;cursor:not-allowed}
+.item{display:flex;align-items:center;gap:18px;border:1px solid #dadada;border-radius:8px;padding:14px 16px;margin-bottom:10px;background:#fff}
+.item.oos .stp,.item.oos .tot{opacity:.35}
+.pic{width:68px;height:68px;border-radius:4px;background:#e2e2e2;flex:none;display:flex;align-items:center;justify-content:center;color:#888;font-size:12px;font-weight:600}
+.info{flex:1;display:grid;gap:2px}
+.brand{font-size:11px;font-weight:500;color:#777;text-transform:uppercase;letter-spacing:.3px}
+.nm{font-size:16px;font-weight:500;display:flex;align-items:center;gap:8px}
+.meta{font-size:13px;color:#777}.st{font-size:12px;font-weight:500;color:#555}.st.red{color:var(--red)}
+.heart{font-size:15px;line-height:1}
+.price{font-size:14px;color:#333;width:84px;text-align:right;white-space:nowrap}
+.stp{display:inline-flex;align-items:center;border:1px solid #555;border-radius:4px;height:36px;width:120px;background:#fff;flex:none}
+.stp button{width:36px;height:34px;font-size:18px}.stp input{width:46px;border:0;text-align:center;font-weight:500;background:none}
+.stp[aria-disabled=true]{opacity:.35;pointer-events:none}
+.tot{width:84px;text-align:right;font-weight:600;font-size:16px;white-space:nowrap}
+.trash{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;flex:none}.trash:hover{background:#f0f0f0}
+.attn{border:1px solid var(--red);border-radius:8px;padding:14px 16px;display:flex;align-items:center;gap:14px;margin-bottom:10px;flex-wrap:wrap}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--red);flex:none}
+.attn .msg{color:var(--red);font-size:13px}
+.panel{background:#f6f6f6;border-radius:8px;padding:22px;margin:22px 0 28px;position:relative}
+.banner{background:#efefef;border-radius:8px;padding:18px 20px;margin:22px 0;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.sticky{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ccc;padding:14px max(4vw,16px);display:flex;align-items:center;gap:16px;z-index:20}
+.sticky b{font-size:16px;font-weight:600}.sticky small{display:block;color:var(--soft);font-size:13px}
+.empty{border:1px dashed #bbb;border-radius:8px;padding:40px;text-align:center;color:#666}
+.empty b{display:block;font-size:20px;color:#1a1a1a;margin-bottom:6px;font-weight:600}
+.pop{position:absolute;z-index:60;background:#fff;border:1px solid #ccc;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px 0;min-width:240px}
+.pop button,.pop label{display:flex;width:100%;text-align:left;padding:10px 16px;gap:10px;align-items:center;font-size:15px}
+.pop button:hover{background:#f3f3f3}.pop hr{border:0;border-top:1px solid #e6e6e6;margin:6px 0}
+.pop .red{color:var(--red)}.pop .hint{font-size:12px;color:var(--soft);padding:4px 16px 8px}
+.pop .head{font-size:12px;color:var(--soft);padding:6px 16px 2px}
+.sugg{position:absolute;left:22px;top:100px;width:min(760px,calc(100% - 44px));background:#fff;border:1px solid #bbb;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.14);z-index:30;max-height:340px;overflow:auto}
+.sugg .h{font-size:12px;color:var(--soft);padding:8px 16px}
+.sugg button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 16px;border-top:1px solid #eee}
+.sugg button:hover,.sugg button.act{background:#f2f2f2}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:6vh 16px;overflow:auto}
+.modal{background:#fff;border-radius:8px;width:min(760px,100%);box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden}
+.mh{padding:26px 30px 0}.mb{padding:18px 30px}.mf{padding:16px 30px;background:#f6f6f6;display:flex;gap:12px;align-items:center}
+.tabs{display:flex;gap:26px;border-bottom:1px solid #e2e2e2;margin-top:14px}
+.tabs button{padding:4px 0 10px;color:#777;border-bottom:2px solid transparent}.tabs button.on{color:#1a1a1a;font-weight:600;border-color:#1a1a1a}
+.res{border:1px solid #e2e2e2;border-radius:6px;max-height:380px;overflow:auto;margin-top:10px}
+.res .r{display:flex;gap:12px;align-items:center;padding:9px 12px;border-top:1px solid #eee}.res .r:first-child{border-top:0}
+.tag{font-size:12px;background:#ececec;border-radius:12px;padding:5px 10px;color:#555;white-space:nowrap}
+.drop{border:1.5px dashed #888;border-radius:8px;padding:38px;text-align:center;background:#fbfbfb}
+.drop.over{background:#efefef}
+.req{background:#f4f4f4;border-radius:6px;padding:14px 16px;font-size:14px;color:#333}
+.req ul{margin:6px 0 8px;padding-left:18px}
+pre.tpl{background:#fff;border:1px solid #ddd;border-radius:4px;padding:8px 10px;font-size:12px;overflow-x:auto;margin:8px 0 0}
+.err{color:var(--red);font-size:13px;margin-top:8px}
+.toast{position:fixed;top:16px;right:16px;background:#262626;color:#fff;border-radius:6px;padding:12px 16px;display:flex;gap:14px;align-items:center;z-index:70;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+.toast button{color:#fff;text-decoration:underline;font-weight:600}
+table.tb{width:100%;border-collapse:collapse;border:1px solid #dadada;border-radius:8px;overflow:hidden;font-size:14px}
+.tb th{background:#f4f4f4;text-align:left;font-size:11px;letter-spacing:.4px;color:#666;padding:10px 12px;font-weight:600;white-space:nowrap}
+.tb th button{font-weight:600;letter-spacing:.4px;display:inline-flex;gap:4px;align-items:center;text-transform:uppercase}
+.tb th.on button{color:#1a1a1a}.tb th.r,.tb td.r{text-align:right}
+.tb td{padding:8px 12px;border-top:1px solid #ececec;vertical-align:middle}
+.tb .pic{width:40px;height:40px}.tb tr.oos .stp,.tb tr.oos td.tot{opacity:.35}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.tiles{grid-template-columns:1fr}main{padding:20px 16px 160px}.item{flex-wrap:wrap}.info{flex-basis:calc(100% - 130px)}.cats{display:none}.hsearch{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="hdr"><a class="logo" href="#hub">COSMO PROF</a><div class="hsearch">Search</div><nav><a href="#hub" id="navQO">Quick Order</a><a href="#bag" id="navBag">Bag (0)</a></nav></div>
+<div class="cats"><span>Holiday</span><span>Hair Color</span><span>Hair Care</span><span>Tools &amp; Appliances</span><span>Salon Supplies</span><span>Skin &amp; Body</span><span>Nails</span><span>Barber</span><span>Brands</span><span>New Arrivals</span><span>Deals</span></div>
+<div class="proto">Clickable wireframe prototype · sample products and prices · nothing is ordered</div>
+<main id="app"></main>
+<div id="layer"></div>
+<script>
+{
+const I={
+ trash:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></svg>',
+ more:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#1a1a1a"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+ filter:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg>',
+ list:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+ table:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>',
+ down:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
+ up:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg>',
+ search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+ again:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>',
+ upload:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'
+};
+const P=[
+ ['USA-486160','Schwarzkopf Professional','IGORA Royal 4-00 Medium Brown','Shade 4-00 · 60 ml',9.20,1,'M1'],
+ ['USA-486113','Schwarzkopf Professional','IGORA Royal 4-13 Medium Brown Cendré Matt','Shade 4-13 · 60 ml',9.20,1,'M1'],
+ ['USA-486146','Schwarzkopf Professional','IGORA Royal 4-6 Medium Brown Chocolate','Shade 4-6 · 60 ml',9.20,1,'M1'],
+ ['USA-486170','Schwarzkopf Professional','IGORA Royal 7-0 Medium Blonde','Shade 7-0 · 60 ml',9.20,1,'M1'],
+ ['USA-049301','Virtue','Recovery Shampoo','8 fl oz',22.00,1,'M2'],
+ ['USA-049302','Virtue','Recovery Shampoo','33.8 fl oz',64.00,1,'M2'],
+ ['USA-819880','Wella','Koleston Perfect 8/0 Light Blonde','Shade 8/0 · 2 oz',12.26,1,'M3'],
+ ['USA-819886','Wella','Koleston Perfect 8/03 Light Blonde Natural Gold','Shade 8/03 · 2 oz',12.26,1,'M3'],
+ ['USA-819881','Wella','Koleston Perfect 8/1 Light Ash Blonde','Shade 8/1 · 2 oz',12.26,1,'M3'],
+ ['USA-819883','Wella','Koleston Perfect 8/3 Light Gold Blonde','Shade 8/3 · 2 oz',12.26,1,'M3'],
+ ['USA-819843','Wella','Koleston Perfect 8/43 Light Red Gold Blonde','Shade 8/43 · 2 oz',12.26,0,'M3'],
+ ['USA-045020','Olaplex','No. 4 Bond Maintenance Shampoo','8.5 fl oz',12.26,1],
+ ['USA-045030','Olaplex','No. 5 Bond Maintenance Conditioner','8.5 fl oz',12.26,1],
+ ['USA-039129','GIBS Grooming','Styling Texture Powder','1 oz',6.30,0],
+ ['USA-338313','Framesi','Color Lover Curl Define Conditioner','1 L',23.59,1],
+ ['USA-015601','Framesi','FramColor 2001 10.00 Ultra Light Blonde','Shade 10.00 · 2 fl oz',10.69,1],
+ ['USA-777104','Malibu C','Blondes Wellness Remedy 12 Piece Box','12 ct',24.59,1],
+ ['USA-777106','Malibu C','Scalp Therapy Treatment Box','12 ct',27.99,1],
+ ['USA-040161','Matrix','SoColor Sync 1A Ash','Shade 1A · 3 oz',9.75,1],
+ ['USA-031483','Gamma+','X-Pro Steel Wide Blade & DLC Cutting Blade Set','1 set',24.98,1],
+ ['USA-639202','CHI','Luxury Black Seed Gentle Cleansing Shampoo','12 fl oz',9.49,1],
+ ['USA-552210','Salon Care','Embossed Foil Roll 500 ft','1 roll',18.99,1]
+].map(([sku,brand,name,variant,price,stock,master])=>({sku,brand,name,variant,price,stock:!!stock,master,upc:'0'+sku.replace(/\D/g,'').padStart(11,'7')}));
+const BY=Object.fromEntries(P.map(p=>[p.sku,p]));
+const M={M1:{sku:'USA-M-484010',name:'IGORA Royal Permanent Color Creme',brand:'Schwarzkopf Professional',kind:'shade'},M2:{sku:'USA-M-310000',name:'Virtue Recovery Shampoo',brand:'Virtue',kind:'size'},M3:{sku:'USA-M-819800',name:'Koleston Perfect Permanent Color',brand:'Wella',kind:'shade'}};
+const MBYSKU=Object.fromEntries(Object.entries(M).map(([k,v])=>[v.sku,k]));
+const mk=(arr)=>arr.map(([sku,qty],i)=>({sku,qty,added:i}));
+let S={
+ lists:[
+  {id:'quick-order',name:'Quick Order',sys:1,upd:'Today',items:mk([['USA-049301',3],['USA-819886',2],['USA-045020',1],['USA-039129',1]])},
+  {id:'favorites',name:'Favorites',sys:1,upd:'Nov 24',items:mk([['USA-486160',1],['USA-045020',1],['USA-338313',1],['USA-777104',1],['USA-639202',1],['USA-031483',1]])},
+  {id:'monthly-stock',name:'Monthly Stock',upd:'Nov 3',items:mk([['USA-486160',6],['USA-049301',3],['USA-819886',2],['USA-045020',1],['USA-039129',1],['USA-338313',2],['USA-015601',3],['USA-040161',2]])},
+  {id:'weekly-color-bar',name:'Weekly Color Bar',upd:'Nov 27',items:mk([['USA-486113',4],['USA-486146',4],['USA-819881',2],['USA-552210',1]])},
+  {id:'retail-shelf',name:'Retail Shelf',upd:'Oct 30',items:mk([['USA-777104',2],['USA-777106',2],['USA-045030',3]])}
+ ],
+ buys:[['USA-338313','2026-11-03',6],['USA-015601','2026-11-03',4],['USA-486160','2026-11-03',9],['USA-552210','2026-11-17',7],['USA-486113','2026-10-30',4],['USA-049301','2026-10-21',3],['USA-819886','2026-10-21',5],['USA-777104','2026-10-06',2],['USA-045020','2026-09-30',3],['USA-777106','2026-09-12',1],['USA-039129','2026-09-12',2],['USA-040161','2026-08-28',2]].map(([sku,last,times])=>({sku,last,times,qty:1})),
+ bag:[],sel:new Set(),q:'',sort:'added',inStock:false,
+ bulkTo:'quick-order',issues:[],upload:null,
+ baView:'list',baSort:['last',-1],baQ:'',baSel:new Set(),
+};
+try{const v=localStorage.getItem('qo-view');if(v)S.baView=v}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hit=(hay,q)=>{hay=hay.toLowerCase();return q.trim().toLowerCase().split(/\s+/).every(t=>hay.includes(t))};
+const money=n=>'$'+n.toFixed(2);
+const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const L=id=>S.lists.find(l=>l.id===id);
+const fav=sku=>L('favorites').items.some(i=>i.sku===sku);
+const ini=p=>p.brand.split(' ').map(w=>w[0]).join('').slice(0,2);
+const units=items=>items.reduce((a,i)=>a+i.qty,0);
+const bagCount=()=>S.bag.reduce((a,i)=>a+i.qty,0);
+function addToBag(rows){const before=JSON.parse(JSON.stringify(S.bag));let n=0;for(const r of rows){const p=BY[r.sku];if(!p||!p.stock||r.qty<1)continue;const b=S.bag.find(x=>x.sku===r.sku);if(b)b.qty+=r.qty;else S.bag.push({sku:r.sku,qty:r.qty});n++}
+ upHdr();if(!n){toast('Nothing to add: selected items are out of stock.');return}
+ toast(`${n} ${n>1?'items':'item'} added to your bag`,[['View Bag',()=>{location.hash='bag'}],['Undo',()=>{S.bag=before;upHdr();toast('Removed from your bag.')}]])}
+function upHdr(){$('#navBag').textContent=`Bag (${bagCount()})`}
+let tT;function toast(msg,acts=[]){const el=document.createElement('div');el.className='toast';el.setAttribute('role','status');el.innerHTML=`<span>${esc(msg)}</span>`;acts.forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{el.remove();f()};el.appendChild(b)});const x=document.createElement('button');x.textContent='✕';x.style.textDecoration='none';x.setAttribute('aria-label','Dismiss');x.onclick=()=>el.remove();el.appendChild(x);document.querySelectorAll('.toast').forEach(t=>t.remove());document.body.appendChild(el);clearTimeout(tT);tT=setTimeout(()=>el.remove(),6000)}
+/* popovers */
+function closePop(){document.querySelectorAll('.pop').forEach(p=>p.remove())}
+function pop(anchor,html,align='right'){closePop();const p=document.createElement('div');p.className='pop';p.innerHTML=html;document.body.appendChild(p);const r=anchor.getBoundingClientRect();const top=r.bottom+window.scrollY+6;let left=align==='right'?r.right+window.scrollX-p.offsetWidth:r.left+window.scrollX;left=Math.max(8,Math.min(left,document.documentElement.clientWidth-p.offsetWidth-8));p.style.top=top+'px';p.style.left=left+'px';return p}
+document.addEventListener('click',e=>{if(!e.target.isConnected)return;if(!e.target.closest('.pop')&&!e.target.closest('[data-pop]'))closePop();if(!e.target.closest('.panel'))hideSugg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();closeModal();hideSugg()}});
+/* modal */
+function openModal(html,onMount){closePop();const m=document.createElement('div');m.className='mask';m.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}</div>`;m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});$('#layer').innerHTML='';$('#layer').appendChild(m);onMount&&onMount(m.firstElementChild);const f=m.querySelector('input,textarea');f&&f.focus()}
+function closeModal(){$('#layer').innerHTML=''}
+const mhead=t=>`<div class="mh"><div class="row"><h2 class="grow" style="font-weight:500">${esc(t)}</h2><button class="ib" style="border:0" data-x aria-label="Close">✕</button></div>`;
+document.addEventListener('click',e=>{if(e.target.closest('[data-x]'))closeModal()});
+/* shared pieces */
+const cb=(state,attrs='')=>`<button class="cb ${state}" role="checkbox" aria-checked="${state==='on'?'true':state==='mid'?'mixed':'false'}" ${attrs}></button>`;
+const stepper=(val,attrs,dis)=>`<span class="stp" ${dis?'aria-disabled="true"':''}><button data-step="-1" ${attrs} aria-label="Decrease">−</button><input value="${val}" inputmode="numeric" aria-label="Quantity" data-qty ${attrs}><button data-step="1" ${attrs} aria-label="Increase">+</button></span>`;
+function itemRow(p,qty,checked,opts={}){const oos=!p.stock;return `<div class="item ${oos?'oos':''}">${cb(checked&&!oos?'on':'',`data-pick="${p.sku}" ${oos?'disabled':''}`)}<div class="pic">${esc(ini(p))}</div><div class="info"><span class="brand">${esc(p.brand)}</span><span class="nm">${esc(p.name)}${fav(p.sku)?'<span class="heart" title="In Favorites">♥</span>':''}</span><span class="meta">SKU ${p.sku} · ${esc(p.variant)}</span>${opts.extra?`<span class="st">${opts.extra}</span>`:''}<span class="st ${oos?'red':''}">${oos?'Out of stock':'In stock'}</span></div><span class="price">${money(p.price)} ea</span>${stepper(qty,`data-sku="${p.sku}"`,oos)}<span class="tot">${money(p.price*qty)}</span>${opts.noTrash?'':`<button class="trash" data-del="${p.sku}" aria-label="Remove ${esc(p.name)}">${I.trash}</button>`}</div>`}
+function triState(sel,pool){const ok=pool.filter(s=>BY[s].stock);const n=ok.filter(s=>sel.has(s)).length;return n===0?'':n===ok.length?'on':'mid'}
+/* ROUTER */
+function route(){closePop();closeModal();const h=location.hash.slice(1)||'hub';document.querySelectorAll('.hdr nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h||(h!=='bag'&&a.id==='navQO')));
+ if(h.startsWith('list-')&&L(h.slice(5))){S.view={k:'list',id:h.slice(5)};S.sel=new Set();S.q='';}
+ else if(h==='bulk'){S.view={k:'bulk'};if(!S.keepSel)S.sel=new Set();S.keepSel=false}else if(h==='buy-again'){S.view={k:'ba'}}else if(h==='bag')S.view={k:'bag'};else S.view={k:'hub'};
+ render();window.scrollTo(0,0)}
+function render(){const v=S.view;upHdr();({hub:renderHub,list:renderList,bulk:renderBulk,ba:renderBA,bag:renderBag})[v.k]()}
+/* HUB */
+function renderHub(){const tiles=[['bulk','Bulk Add','Search or paste SKUs and UPCs, set quantities, then add to a list or the bag.',I.search],['buy-again','Buy Again','Products you\'ve bought before, with last purchase date. Select and reorder.',I.again],['upload','Upload a File','CSV with SKU/UPC and Quantity. Up to 200 lines, 100 KB.',I.upload]];
+ $('#app').innerHTML=`<div class="crumb"><a href="#hub">Home</a> / Quick Order</div><h1>Quick Order</h1><p class="sub">Reorder fast from your lists, your past purchases or a file.</p>
+ <div class="tiles">${tiles.map(([k,t,d,ic])=>`<button class="tile" data-tile="${k}"><span class="ico">${ic}</span><b>${t}</b><span>${d}</span><u>Start →</u></button>`).join('')}</div>
+ <div class="row"><h2 class="grow">My Lists</h2><button class="btn s" id="newList">+ Create New List</button></div><p class="note">Quick Order and Favorites are always here and can't be deleted.</p>
+ ${S.lists.map(l=>{const sh=l.items.slice(0,5).map(i=>`<span class="th">${esc(ini(BY[i.sku]))}</span>`).join('');const more=l.items.length>5?`<span class="th more">+${l.items.length-5}</span>`:'';return `<div class="lcard" data-open="${l.id}" tabindex="0"><div class="row"><span class="th" style="width:24px;height:24px;background:#cfcfcf"></span><b style="font-size:18px;font-weight:600">${esc(l.name)}</b>${l.sys?'<span class="badge">Default list</span>':''}<span class="grow"></span><span class="lbl" style="font-size:14px">${l.items.length} ${l.items.length===1?'item':'items'}</span><span aria-hidden="true">›</span></div><div class="row"><div class="thumbs">${sh||'<span class="lbl">No items yet</span>'}${more}</div><span class="grow"></span><span class="lbl">Updated ${esc(l.upd)}</span><button class="btn s" data-addall="${l.id}" ${l.items.length?'':'disabled'}>Add all to Bag</button></div></div>`}).join('')}`;
+ $('#app').onclick=e=>{const t=e.target.closest('[data-tile]');if(t){t.dataset.tile==='upload'?openUpload('quick-order'):location.hash=t.dataset.tile;return}
+  const a=e.target.closest('[data-addall]');if(a){e.stopPropagation();const l=L(a.dataset.addall);addToBag(l.items);return}
+  const o=e.target.closest('[data-open]');if(o){location.hash='list-'+o.dataset.open;return}
+  if(e.target.closest('#newList'))newListModal(id=>{location.hash='list-'+id})};
+ $('#app').onkeydown=e=>{const o=e.target.closest('[data-open]');if(o&&e.key==='Enter')location.hash='list-'+o.dataset.open}}
+function newListModal(done,seed){openModal(`${mhead('Create New List')}</div><div class="mb"><label class="lbl" for="nl">List name</label><input id="nl" class="input" maxlength="40" placeholder="e.g. Monthly Stock"><div class="err" id="nlErr" hidden></div></div><div class="mf"><span class="grow lbl">${seed?`${seed.length} selected ${seed.length>1?'items':'item'} will be added.`:'Up to 40 characters.'}</span><button class="btn s" data-x>Cancel</button><button class="btn p" id="nlOk">Create list</button></div>`,m=>{const go=()=>{const v=m.querySelector('#nl').value.trim();const er=m.querySelector('#nlErr');if(!v){er.hidden=false;er.textContent='Give your list a name.';return}if(S.lists.some(l=>l.name.toLowerCase()===v.toLowerCase())){er.hidden=false;er.textContent='You already have a list with this name.';return}const id=v.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now().toString(36).slice(-3);S.lists.push({id,name:v,upd:'Today',items:(seed||[]).map((s,i)=>({sku:s.sku,qty:s.qty,added:i}))});closeModal();toast(`List "${v}" created.`);done&&done(id)};m.querySelector('#nlOk').onclick=go;m.querySelector('#nl').onkeydown=e=>{if(e.key==='Enter')go()}})}
+/* LIST DETAIL */
+function listRows(l){let it=l.items.filter(i=>{const p=BY[i.sku];const q=S.q.toLowerCase();return(!q||hit(p.name+' '+p.brand+' '+p.sku+' '+p.upc,q))&&(!S.inStock||p.stock)});
+ const s=S.sort;it=[...it].sort((a,b)=>s==='name'?BY[a.sku].name.localeCompare(BY[b.sku].name):s==='price'?BY[a.sku].price-BY[b.sku].price:s==='brand'?BY[a.sku].brand.localeCompare(BY[b.sku].brand):b.added-a.added);return it}
+function renderList(){const l=L(S.view.id);const rows=listRows(l);const pool=rows.map(r=>r.sku);const tri=triState(S.sel,pool);const sel=l.items.filter(i=>S.sel.has(i.sku));
+ $('#app').innerHTML=`<div class="crumb"><a href="#hub">Home</a> / <a href="#hub">Quick Order</a> / ${esc(l.name)}</div>
+ <div class="row" style="align-items:flex-end"><div class="grow"><div class="row"><h1>${esc(l.name)}</h1>${l.sys?'<span class="badge">Default list</span>':''}<button class="ib" data-pop id="listMenu" aria-label="List actions">${I.more}</button></div><p class="sub" style="font-size:14px">${l.items.length} items · ${units(l.items)} units · Updated ${esc(l.upd)}</p></div><button class="btn s" id="addItems">+ Add items</button></div>
+ <div class="ctrls"><input class="input" id="lq" placeholder="Search this list by name, SKU or UPC" value="${esc(S.q)}" aria-label="Search this list"><span class="grow"></span><label class="lbl" for="sortSel">Sort:</label><select class="sel" id="sortSel">${[['added','Recently added'],['name','Name A–Z'],['brand','Brand A–Z'],['price','Price low–high']].map(([v,t])=>`<option value="${v}" ${S.sort===v?'selected':''}>${t}</option>`).join('')}</select><button class="ib ${S.inStock?'on':''}" data-pop id="filterBtn" aria-label="Filter">${I.filter}</button></div>
+ ${l.items.length?`<div class="selbar">${cb(tri,'id="selAll"')}<span>Select all (${pool.length})</span><span class="grow"></span><span class="lbl">${S.sel.size} selected</span><button class="ib" data-pop id="selMenu" aria-label="Actions for selected items" ${S.sel.size?'':'disabled style="opacity:.35"'}>${I.more}</button></div>
+ ${rows.length?rows.map(i=>itemRow(BY[i.sku],i.qty,S.sel.has(i.sku))).join(''):`<div class="empty"><b>No matches</b>Try a different search or clear the filter.</div>`}`:
+ `<div class="empty"><b>No items yet</b>Add items with search, Buy Again, pasted SKUs or a file.<div style="margin-top:16px"><button class="btn p" id="addItems2">+ Add items</button></div></div>`}
+ <div class="sticky"><div class="grow"><b>${sel.length} ${sel.length===1?'item':'items'} selected · ${units(sel)} units · ${money(sel.reduce((a,i)=>a+BY[i.sku].price*i.qty,0))}</b><small>Items stay in this list after you add them to the bag.</small></div><button class="btn p" id="toBag" ${sel.length?'':'disabled'}>Add selected to Bag</button></div>`;
+ const app=$('#app');
+ app.querySelector('#lq').oninput=e=>{S.q=e.target.value;const pos=e.target.selectionStart;renderList();const f=$('#lq');f.focus();f.setSelectionRange(pos,pos)};
+ app.querySelector('#sortSel').onchange=e=>{S.sort=e.target.value;renderList()};
+ app.onclick=e=>{const t=e.target;
+  if(t.closest('#selAll')){if(tri==='on')S.sel.clear();else pool.filter(s=>BY[s].stock).forEach(s=>S.sel.add(s));renderList();return}
+  const pk=t.closest('[data-pick]');if(pk&&!pk.disabled){const s=pk.dataset.pick;S.sel.has(s)?S.sel.delete(s):S.sel.add(s);renderList();return}
+  const st=t.closest('[data-step]');if(st){const i=l.items.find(x=>x.sku===st.dataset.sku);i.qty=Math.max(1,i.qty+ +st.dataset.step);renderList();return}
+  const d=t.closest('[data-del]');if(d){const idx=l.items.findIndex(x=>x.sku===d.dataset.del);const [gone]=l.items.splice(idx,1);S.sel.delete(gone.sku);renderList();toast(`Removed ${BY[gone.sku].name} from ${l.name}.`,[['Undo',()=>{l.items.splice(idx,0,gone);renderList()}]]);return}
+  if(t.closest('#addItems')||t.closest('#addItems2')){addItemsModal(l);return}
+  if(t.closest('#toBag')){addToBag(sel);return}
+  if(t.closest('#listMenu')){const p=pop(t.closest('#listMenu'),l.sys?`<div class="head">${esc(l.name)} is a default list</div><button data-a="rename" disabled style="opacity:.4">Rename list</button><div class="hint">Default lists can't be renamed or deleted.</div>`:`<button data-a="rename">Rename list</button><hr><button data-a="delete" class="red">Delete list</button>`,'left');p.onclick=ev=>{const a=ev.target.closest('[data-a]');if(!a||a.disabled)return;closePop();a.dataset.a==='rename'?renameModal(l):deleteModal(l)};return}
+  if(t.closest('#filterBtn')){const p=pop(t.closest('#filterBtn'),`<div class="head">Filter</div><label><input type="checkbox" id="fIn" ${S.inStock?'checked':''}> In stock only</label>`);p.querySelector('#fIn').onchange=ev=>{S.inStock=ev.target.checked;closePop();renderList()};return}
+  if(t.closest('#selMenu')&&S.sel.size){selMenu(t.closest('#selMenu'),l);return}};
+ app.onchange=e=>{const q=e.target.closest('[data-qty]');if(q){const i=l.items.find(x=>x.sku===q.dataset.sku);i.qty=Math.max(1,parseInt(q.value)||1);renderList()}}}
+function selMenu(anchor,l){const others=S.lists.filter(x=>x.id!==l.id);const p=pop(anchor,`<div class="head">${S.sel.size} selected</div><button data-a="move">Move to another list <span class="grow"></span>›</button><button data-a="copy">Copy to another list <span class="grow"></span>›</button><hr><button data-a="remove" class="red">Remove from list</button>`);
+ p.onclick=ev=>{const a=ev.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+  if(k==='remove'){const before=l.items.slice();l.items=l.items.filter(i=>!S.sel.has(i.sku));const n=before.length-l.items.length;S.sel.clear();closePop();renderList();toast(`Removed ${n} ${n>1?'items':'item'} from ${l.name}.`,[['Undo',()=>{l.items=before;renderList()}]]);return}
+  p.innerHTML=`<div class="head">${k==='move'?'Move':'Copy'} ${S.sel.size} to…</div>${others.map(o=>`<button data-to="${o.id}">${esc(o.name)}</button>`).join('')}<hr><button data-to="__new">+ New list</button>`;
+  p.onclick=ev2=>{const b=ev2.target.closest('[data-to]');if(!b)return;const picked=l.items.filter(i=>S.sel.has(i.sku)).map(i=>({sku:i.sku,qty:i.qty}));closePop();
+   const finish=(dest)=>{if(k==='move'){l.items=l.items.filter(i=>!S.sel.has(i.sku))}S.sel.clear();renderList();toast(`${picked.length} ${picked.length>1?'items':'item'} ${k==='move'?'moved':'copied'} to ${dest.name}.`,[['Open list',()=>{location.hash='list-'+dest.id}]])};
+   if(b.dataset.to==='__new'){newListModal(id=>finish(L(id)),picked);return}
+   const dest=L(b.dataset.to);mergeInto(dest,picked);finish(dest)}}}
+function mergeInto(dest,rows){let n=dest.items.length?Math.max(...dest.items.map(i=>i.added))+1:0;for(const r of rows){const ex=dest.items.find(i=>i.sku===r.sku);if(ex)ex.qty+=r.qty;else dest.items.push({sku:r.sku,qty:r.qty,added:n++})}dest.upd='Today'}
+function renameModal(l){openModal(`${mhead('Rename list')}</div><div class="mb"><label class="lbl" for="rn">List name</label><input id="rn" class="input" maxlength="40" value="${esc(l.name)}"><div class="err" id="rnErr" hidden></div></div><div class="mf"><span class="grow"></span><button class="btn s" data-x>Cancel</button><button class="btn p" id="rnOk">Save</button></div>`,m=>{const go=()=>{const v=m.querySelector('#rn').value.trim();if(!v){const er=m.querySelector('#rnErr');er.hidden=false;er.textContent='Give your list a name.';return}l.name=v;closeModal();renderList();toast('List renamed.')};m.querySelector('#rnOk').onclick=go;m.querySelector('#rn').onkeydown=e=>{if(e.key==='Enter')go()}})}
+function deleteModal(l){openModal(`${mhead('Delete list?')}</div><div class="mb">"${esc(l.name)}" and its ${l.items.length} items will be deleted. This can't be undone.</div><div class="mf"><span class="grow"></span><button class="btn s" data-x>Cancel</button><button class="btn p" id="dOk" style="background:var(--red)">Delete list</button></div>`,m=>{m.querySelector('#dOk').onclick=()=>{S.lists=S.lists.filter(x=>x!==l);closeModal();location.hash='hub';toast(`"${l.name}" deleted.`)}})}
+/* ADD ITEMS MODAL */
+function addItemsModal(l){const st={tab:'search',q:'',pick:new Map(),paste:'',msg:''};
+ const inList=s=>l.items.some(i=>i.sku===s);
+ function results(){if(st.tab==='search'){const q=st.q.trim().toLowerCase();if(q.length<2)return null;return P.filter(p=>hit(p.name+' '+p.brand+' '+p.sku+' '+p.upc+' '+p.variant,q))}if(st.tab==='buy')return S.buys.map(b=>BY[b.sku]);return null}
+ function row(p){const inl=inList(p.sku);const on=st.pick.has(p.sku);return `<div class="r">${cb(on?'on':'',`data-mp="${p.sku}" ${inl?'disabled':''}`)}<span class="pic" style="width:40px;height:40px">${esc(ini(p))}</span><span class="grow" style="display:grid"><span class="brand">${esc(p.brand)}</span><b style="font-weight:500">${esc(p.name)}</b><span class="meta">${p.sku} · ${esc(p.variant)}</span>${p.stock?'':'<span class="st red">Out of stock · you can still save it to the list</span>'}</span><span class="price" style="width:64px">${money(p.price)}</span>${inl?'<span class="tag">Already in list</span>':stepper(on?st.pick.get(p.sku):1,`data-msku="${p.sku}"`,!on)}</div>`}
+ function body(){const r=results();if(st.tab==='paste')return `<label class="lbl" for="pa">Paste SKUs or UPCs separated by commas, spaces or new lines. Add a quantity with a colon, like USA-049301:3.</label><textarea id="pa" class="input" style="height:140px;padding:10px 14px;margin-top:6px">${esc(st.paste)}</textarea>${st.msg?`<div class="err">${st.msg}</div>`:''}`;
+  if(st.tab==='upload')return `<div class="req">Upload a CSV to add many items to <b>${esc(l.name)}</b> at once.</div><div style="margin-top:14px"><button class="btn p" id="goUp">Choose a file</button></div>`;
+  return `${st.tab==='search'?`<input id="mq" class="input" placeholder="Search by name, SKU or UPC" value="${esc(st.q)}" aria-label="Search products">`:''}<div class="lbl" style="margin-top:8px">${st.tab==='buy'?'Products you\'ve bought in the last 12 months':r?`${r.length} ${r.length===1?'result':'results'} for "${esc(st.q)}"`:'Type at least 2 characters. Try "koleston 8", "igora" or "USA-0493".'}</div>${r&&r.length?`<div class="res">${r.map(row).join('')}</div>`:r?'<div class="empty" style="margin-top:10px;padding:24px"><b>No products found</b>Check the spelling, or search by SKU or UPC.</div>':''}`}
+ function foot(){const n=st.pick.size,u=[...st.pick.values()].reduce((a,b)=>a+b,0);return st.tab==='paste'?`<span class="grow lbl">Found items are added to the list.</span><button class="btn s" data-x>Cancel</button><button class="btn p" id="paOk">Add pasted items</button>`:st.tab==='upload'?`<span class="grow"></span><button class="btn s" data-x>Cancel</button>`:`<div class="grow"><b>${n} selected · ${u} units</b><small class="lbl" style="display:block">Items are added to the list, not the bag.</small></div><button class="btn s" data-x>Cancel</button><button class="btn p" id="mOk" ${n?'':'disabled'}>Add ${n||''} ${n===1?'item':'items'} to list</button>`}
+ const draw=(m)=>{m.querySelector('.mb').innerHTML=body();m.querySelector('.mf').innerHTML=foot();m.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab))};
+ openModal(`${mhead('Add items to '+l.name)}<div class="tabs">${[['search','Search'],['buy','Buy Again'],['paste','Paste SKUs'],['upload','Upload a file']].map(([k,t])=>`<button data-tab="${k}">${t}</button>`).join('')}</div></div><div class="mb"></div><div class="mf"></div>`,m=>{draw(m);
+  m.addEventListener('input',e=>{if(e.target.id==='mq'){st.q=e.target.value;const pos=e.target.selectionStart;draw(m);const f=m.querySelector('#mq');f.focus();f.setSelectionRange(pos,pos)}if(e.target.id==='pa')st.paste=e.target.value});
+  m.addEventListener('change',e=>{const q=e.target.closest('[data-qty]');if(q&&st.pick.has(q.dataset.msku)){st.pick.set(q.dataset.msku,Math.max(1,parseInt(q.value)||1));draw(m)}});
+  m.addEventListener('click',e=>{const t=e.target;const tb=t.closest('[data-tab]');if(tb){st.tab=tb.dataset.tab;st.msg='';draw(m);const f=m.querySelector('#mq,#pa');f&&f.focus();return}
+   const c=t.closest('[data-mp]');if(c&&!c.disabled){const s=c.dataset.mp;st.pick.has(s)?st.pick.delete(s):st.pick.set(s,1);draw(m);return}
+   const sp=t.closest('[data-step]');if(sp&&st.pick.has(sp.dataset.msku)){st.pick.set(sp.dataset.msku,Math.max(1,st.pick.get(sp.dataset.msku)+ +sp.dataset.step));draw(m);return}
+   if(t.closest('#goUp')){closeModal();openUpload(l.id);return}
+   if(t.closest('#mOk')){const rows=[...st.pick].map(([sku,qty])=>({sku,qty}));mergeInto(l,rows);closeModal();renderList();toast(`${rows.length} ${rows.length>1?'items':'item'} added to ${l.name}.`);return}
+   if(t.closest('#paOk')){const {found,bad,masters}=parseSkus(st.paste);if(!found.length&&!bad.length&&!masters.length){st.msg='Paste at least one SKU or UPC.';draw(m);return}mergeInto(l,found);if(bad.length||masters.length){st.paste=[...bad,...masters.map(x=>x.raw)].join('\n');st.msg=`${found.length} added. ${bad.length?`Not found: ${bad.map(esc).join(', ')}. `:''}${masters.length?`${masters.map(x=>esc(x.raw)).join(', ')} ${masters.length>1?'are color lines':'is a color line'}: search by name to pick the exact shade or size.`:''}`;draw(m);renderList();return}closeModal();renderList();toast(`${found.length} ${found.length>1?'items':'item'} added to ${l.name}.`)}})})}
+function findSku(raw){const t=raw.trim().toUpperCase();if(!t)return null;if(BY[t])return{p:BY[t]};const up=P.find(p=>p.upc===t.replace(/\D/g,'')&&/^\d+$/.test(t));if(up)return{p:up};if(MBYSKU[t])return{m:MBYSKU[t]};const pre=BY['USA-'+t];if(pre)return{p:pre};if(MBYSKU['USA-M-'+t])return{m:MBYSKU['USA-M-'+t]};return null}
+function parseSkus(txt){const found=[],bad=[],masters=[];for(const tok of txt.split(/[\s,;]+/).filter(Boolean)){const [raw,q]=tok.split(':');const qty=Math.max(1,parseInt(q)||1);const f=findSku(raw);if(f&&f.p){const ex=found.find(x=>x.sku===f.p.sku);ex?ex.qty+=qty:found.push({sku:f.p.sku,qty})}else if(f&&f.m)masters.push({raw,m:f.m,qty});else bad.push(raw)}return{found,bad,masters}}
+/* BULK ADD */
+let suggIdx=-1,suggList=[];
+function hideSugg(){const s=$('#sugg');if(s)s.remove();suggIdx=-1}
+function renderBulk(){const l=L(S.bulkTo)||L('quick-order');S.bulkTo=l.id;const sel=l.items.filter(i=>S.sel.has(i.sku));const tri=triState(S.sel,l.items.map(i=>i.sku));const up=S.upload;
+ $('#app').innerHTML=`<div class="crumb"><a href="#hub">Home</a> / <a href="#hub">Quick Order</a> / Bulk Add</div>
+ <div class="row" style="align-items:flex-end"><div class="grow"><h1>Bulk Add</h1><p class="sub">Search one product at a time, or paste a whole list of SKUs or UPCs.</p></div><label class="lbl" for="bTo">Add to:</label><select class="sel" id="bTo">${S.lists.map(x=>`<option value="${x.id}" ${x.id===l.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+ ${up?`<div class="banner"><div class="grow"><b style="font-size:17px;font-weight:600">${esc(up.file)}: ${up.added} of ${up.total} rows added to ${esc(L(up.to)?L(up.to).name:'your list')}</b><div class="lbl" style="color:#555">${S.issues.length?`${S.issues.length} ${S.issues.length>1?'rows need':'row needs'} attention. Fix below, or upload a corrected file.`:'Everything was added.'}</div></div><button class="link" id="upAgain">Upload another file</button><button class="ib" style="border:0" id="upX" aria-label="Dismiss">✕</button></div>`:''}
+ <div class="panel"><div class="row" style="align-items:flex-end"><div class="grow"><label class="lbl" for="bq" style="color:#444;font-weight:500">Product name, SKU or UPC</label><input id="bq" class="input" autocomplete="off" placeholder="Try igora, koleston 8, 049301 or USA-M-484010"></div><div style="width:90px"><label class="lbl" for="bqty" style="color:#444;font-weight:500">Qty</label><input id="bqty" class="input" value="1" inputmode="numeric"></div><button class="btn p" id="bAdd">Add</button></div>
+ <div class="row" style="margin-top:12px;font-size:13px;color:#777"><span>Have a list? Paste SKUs separated by commas, spaces or new lines.</span><button class="link" id="togPaste" style="font-size:13px">Paste a list</button><button class="link" id="bUp" style="font-size:13px">Upload a file</button></div>
+ <div id="pasteBox" hidden style="margin-top:12px"><textarea id="bpa" class="input" style="height:110px;padding:10px 14px" placeholder="USA-049301:3, USA-819886, 4860, USA-M-484010"></textarea><div class="row" style="margin-top:8px"><span class="lbl grow">Add a quantity with a colon, like USA-049301:3.</span><button class="btn s" id="bpaOk">Add pasted items</button></div></div></div>
+ ${S.issues.length?`<h2 style="margin-bottom:12px">Needs attention (${S.issues.length})</h2>${S.issues.map(issueRow).join('')}`:''}
+ <div class="row" style="margin:26px 0 12px"><h2 class="grow">In your ${esc(l.name)} list (${l.items.length})</h2>${l.items.length?'<button class="link" id="clr">Clear list</button>':''}</div>
+ ${l.items.length?`<div class="selbar">${cb(tri,'id="selAll"')}<span>Select all (${l.items.length})</span><span class="grow"></span><span class="lbl">${S.sel.size} selected</span></div>${[...l.items].sort((a,b)=>b.added-a.added).map(i=>itemRow(BY[i.sku],i.qty,S.sel.has(i.sku))).join('')}`:`<div class="empty"><b>No items yet</b>Search above, paste a list, or upload a file.</div>`}
+ <div class="sticky"><div class="grow"><b>${sel.length} ${sel.length===1?'item':'items'} ready · ${units(sel)} units · ${money(sel.reduce((a,i)=>a+BY[i.sku].price*i.qty,0))}</b><small>${S.issues.length?`${S.issues.length} ${S.issues.length>1?'items need':'item needs'} attention and won't be added until fixed. `:''}Items stay in your list after adding to the bag.</small></div><button class="btn p" id="toBag" ${sel.length?'':'disabled'}>Add selected to Bag</button></div>`;
+ const app=$('#app'),q=$('#bq');
+ $('#bTo').onchange=e=>{S.bulkTo=e.target.value;S.sel=new Set();renderBulk()};
+ q.oninput=()=>showSugg(q.value);q.onfocus=()=>q.value&&showSugg(q.value);
+ q.onkeydown=e=>{const s=$('#sugg');if(e.key==='ArrowDown'&&s){e.preventDefault();suggIdx=Math.min(suggIdx+1,suggList.length-1);markSugg()}else if(e.key==='ArrowUp'&&s){e.preventDefault();suggIdx=Math.max(suggIdx-1,0);markSugg()}else if(e.key==='Enter'){e.preventDefault();if(s&&suggIdx>=0)pickSugg(suggList[suggIdx]);else bulkAdd()}};
+ app.onclick=e=>{const t=e.target;
+  const sg=t.closest('[data-sg]');if(sg){pickSugg(suggList[+sg.dataset.sg]);return}
+  if(t.closest('#bAdd')){bulkAdd();return}
+  if(t.closest('#togPaste')){const b=$('#pasteBox');b.hidden=!b.hidden;b.hidden||$('#bpa').focus();return}
+  if(t.closest('#bpaOk')){const {found,bad,masters}=parseSkus($('#bpa').value);mergeInto(l,found);found.forEach(f=>S.sel.add(f.sku));bad.forEach(b=>S.issues.push({id:Math.random(),kind:'nf',raw:b,qty:1}));masters.forEach(x=>S.issues.push({id:Math.random(),kind:'m',raw:x.raw,m:x.m,qty:x.qty}));renderBulk();toast(`${found.length} added${bad.length+masters.length?`, ${bad.length+masters.length} need attention`:''}.`);return}
+  if(t.closest('#bUp')||t.closest('#upAgain')){openUpload(l.id);return}
+  if(t.closest('#upX')){S.upload=null;renderBulk();return}
+  if(t.closest('#clr')){openModal(`${mhead('Clear '+l.name+'?')}</div><div class="mb">All ${l.items.length} items will be removed from this list.</div><div class="mf"><span class="grow"></span><button class="btn s" data-x>Cancel</button><button class="btn p" id="cOk">Clear list</button></div>`,m=>{m.querySelector('#cOk').onclick=()=>{const before=l.items;l.items=[];S.sel.clear();closeModal();renderBulk();toast(`${l.name} cleared.`,[['Undo',()=>{l.items=before;renderBulk()}]])}});return}
+  if(t.closest('#selAll')){const tr=triState(S.sel,l.items.map(i=>i.sku));if(tr==='on')S.sel.clear();else l.items.filter(i=>BY[i.sku].stock).forEach(i=>S.sel.add(i.sku));renderBulk();return}
+  const pk=t.closest('[data-pick]');if(pk&&!pk.disabled){const s=pk.dataset.pick;S.sel.has(s)?S.sel.delete(s):S.sel.add(s);renderBulk();return}
+  const st=t.closest('[data-step]');if(st){const i=l.items.find(x=>x.sku===st.dataset.sku);if(i){i.qty=Math.max(1,i.qty+ +st.dataset.step);renderBulk()}return}
+  const d=t.closest('[data-del]');if(d){const idx=l.items.findIndex(x=>x.sku===d.dataset.del);const [gone]=l.items.splice(idx,1);S.sel.delete(gone.sku);renderBulk();toast(`Removed ${BY[gone.sku].name}.`,[['Undo',()=>{l.items.splice(idx,0,gone);renderBulk()}]]);return}
+  const di=t.closest('[data-idel]');if(di){S.issues=S.issues.filter(x=>String(x.id)!==di.dataset.idel);renderBulk();return}
+  const rt=t.closest('[data-retry]');if(rt){const is=S.issues.find(x=>String(x.id)===rt.dataset.retry);const val=app.querySelector(`[data-fix="${rt.dataset.retry}"]`).value;const f=findSku(val);if(f&&f.p){mergeInto(l,[{sku:f.p.sku,qty:is.qty}]);S.sel.add(f.p.sku);S.issues=S.issues.filter(x=>x!==is);renderBulk();toast(`${f.p.name} added.`)}else if(f&&f.m){is.kind='m';is.m=f.m;is.raw=val;renderBulk()}else{is.raw=val;is.err='Still not found. Check the number or search by name.';renderBulk()}return}
+  const sh=t.closest('[data-shadeok]');if(sh){const is=S.issues.find(x=>String(x.id)===sh.dataset.shadeok);const v=app.querySelector(`[data-shade="${sh.dataset.shadeok}"]`).value;if(!v){is.err=`Pick a ${M[is.m].kind} first.`;renderBulk();return}mergeInto(l,[{sku:v,qty:is.qty}]);S.sel.add(v);S.issues=S.issues.filter(x=>x!==is);renderBulk();toast(`${BY[v].name} added.`);return}
+  const qs=t.closest('[data-iqs]');if(qs){const is=S.issues.find(x=>String(x.id)===qs.dataset.iqs);is.qty=Math.max(0,is.qty+ +qs.dataset.d);renderBulk();return}
+  const qok=t.closest('[data-qok]');if(qok){const is=S.issues.find(x=>String(x.id)===qok.dataset.qok);if(is.qty<1)return;mergeInto(l,[{sku:is.sku,qty:is.qty}]);S.sel.add(is.sku);S.issues=S.issues.filter(x=>x!==is);renderBulk();toast(`${BY[is.sku].name} added.`);return}
+  if(t.closest('#toBag')){addToBag(sel)}};
+ app.onchange=e=>{const qn=e.target.closest('[data-qty]');if(qn&&qn.dataset.sku){const i=l.items.find(x=>x.sku===qn.dataset.sku);if(i){i.qty=Math.max(1,parseInt(qn.value)||1);renderBulk()}}}}
+function issueRow(is){const id=is.id;if(is.kind==='m'){const m=M[is.m];const opts=P.filter(p=>p.master===is.m);return `<div class="attn"><span class="dot"></span><div class="grow"><b>${is.row?`Row ${is.row} · `:''}${esc(m.name)} · Qty ${is.qty}</b><div class="msg">${esc(is.raw)} matches a ${m.kind==='shade'?'color line, not a single shade':'product with several sizes'}. Pick the ${m.kind} to add it.${is.err?' '+esc(is.err):''}</div></div><select class="sel" data-shade="${id}" aria-label="Choose a ${m.kind}"><option value="">Choose a ${m.kind}</option>${opts.map(p=>`<option value="${p.sku}" ${p.stock?'':'disabled'}>${esc(p.variant.split(' · ')[0])}${p.stock?'':' (out of stock)'}</option>`).join('')}</select><button class="btn s" style="height:36px" data-shadeok="${id}">Add</button><button class="trash" data-idel="${id}" aria-label="Remove">${I.trash}</button></div>`}
+ if(is.kind==='q'){const p=BY[is.sku];return `<div class="attn"><span class="dot"></span><div class="grow"><b>${is.row?`Row ${is.row} · `:''}${p.sku} · ${esc(p.name)}</b><div class="msg">Quantity must be 1 or more.</div></div><span class="stp"><button data-iqs="${id}" data-d="-1" aria-label="Decrease">−</button><input value="${is.qty}" readonly aria-label="Quantity"><button data-iqs="${id}" data-d="1" aria-label="Increase">+</button></span><button class="btn s" style="height:36px" data-qok="${id}" ${is.qty<1?'disabled':''}>Add</button><button class="trash" data-idel="${id}" aria-label="Remove">${I.trash}</button></div>`}
+ return `<div class="attn"><span class="dot"></span><div class="grow"><b>${is.row?`Row ${is.row} · `:''}${esc(is.raw)} · Qty ${is.qty}</b><div class="msg">${esc(is.err||'We couldn\'t find this SKU. Check the number or search by name.')}</div></div><input class="input sm" style="width:180px" data-fix="${id}" value="${esc(is.raw)}" aria-label="Correct SKU"><button class="btn s" style="height:36px" data-retry="${id}">Retry</button><button class="trash" data-idel="${id}" aria-label="Remove">${I.trash}</button></div>`}
+function showSugg(v){hideSugg();const q=v.trim().toLowerCase();if(q.length<2)return;const ms=Object.entries(M).filter(([k,m])=>hit(m.name+' '+m.brand+' '+m.sku,q)).map(([k,m])=>({m:k}));const ps=P.filter(p=>hit(p.name+' '+p.brand+' '+p.sku+' '+p.upc+' '+p.variant,q)).slice(0,6).map(p=>({p}));suggList=[...ps,...ms].slice(0,7);
+ const box=document.createElement('div');box.className='sugg';box.id='sugg';box.innerHTML=suggList.length?`<div class="h">Matches for "${esc(v)}"</div>${suggList.map((s,i)=>s.p?`<button data-sg="${i}"><span class="pic" style="width:36px;height:36px">${esc(ini(s.p))}</span><span style="display:grid"><b style="font-weight:500">${esc(s.p.name)}</b><span class="meta">${s.p.sku} · ${esc(s.p.variant)} · ${money(s.p.price)}${s.p.stock?'':' · Out of stock'}</span></span></button>`:`<button data-sg="${i}"><span class="pic" style="width:36px;height:36px">+</span><span style="display:grid"><b style="font-weight:500">${esc(M[s.m].name)} (all ${M[s.m].kind}s)</b><span class="meta">${M[s.m].sku} · pick a ${M[s.m].kind} after adding</span></span></button>`).join('')}`:`<div class="h">No matches. Press Add to keep it as a SKU to check.</div>`;$('.panel').appendChild(box)}
+function markSugg(){document.querySelectorAll('#sugg [data-sg]').forEach((b,i)=>b.classList.toggle('act',i===suggIdx))}
+function pickSugg(s){const qty=Math.max(1,parseInt($('#bqty').value)||1);const l=L(S.bulkTo);hideSugg();if(s.p){mergeInto(l,[{sku:s.p.sku,qty}]);if(s.p.stock)S.sel.add(s.p.sku);renderBulk();toast(`${s.p.name} added to ${l.name}.`)}else{S.issues.unshift({id:Math.random(),kind:'m',raw:M[s.m].sku,m:s.m,qty});renderBulk()}$('#bq').focus()}
+function bulkAdd(){const v=$('#bq').value.trim();if(!v)return;const qty=Math.max(1,parseInt($('#bqty').value)||1);const f=findSku(v);const l=L(S.bulkTo);hideSugg();
+ if(f&&f.p){mergeInto(l,[{sku:f.p.sku,qty}]);if(f.p.stock)S.sel.add(f.p.sku);renderBulk();toast(`${f.p.name} added to ${l.name}.`)}else if(f&&f.m){S.issues.unshift({id:Math.random(),kind:'m',raw:v,m:f.m,qty});renderBulk()}else if(suggList.length===1&&suggList[0].p){pickSugg(suggList[0]);return}else{S.issues.unshift({id:Math.random(),kind:'nf',raw:v,qty});renderBulk()}$('#bq').focus()}
+/* UPLOAD */
+const TEMPLATE='SKU/UPC,Quantity\nUSA-049301,3\nUSA-819886,2';
+const SAMPLE={name:'monthly-restock.csv',text:'SKU/UPC,Quantity\nUSA-049301,3\nUSA-486113,5\nUSA-338313,2\nUSA-045020,1\nUSA-4860,5\nUSA-M-484010,4\nUSA-777104,0\nUSA-015601,3\nUSA-040161,2\nUSA-552210,1'};
+function openUpload(toId){let file=null;const st={to:toId||'quick-order',err:''};
+ const html=()=>`${mhead('Upload a file')}</div><div class="mb"><div class="req"><b>Before you upload</b><ul><li>CSV file, up to 200 lines and 100 KB</li><li>Two columns: SKU or UPC, and Quantity</li><li>Use full SKUs for shades and sizes (e.g. USA-486160)</li></ul><button class="link" id="tpl">Show the template</button><pre class="tpl" id="tplBox" hidden>${TEMPLATE}</pre><button class="link" id="tplCopy" hidden style="font-size:13px">Copy template</button></div>
+ <div class="row" style="margin:16px 0"><label class="lbl" for="uTo">Add items to:</label><select class="sel" id="uTo">${S.lists.map(x=>`<option value="${x.id}" ${x.id===st.to?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+ <label class="drop" id="drop"><input type="file" id="uf" accept=".csv,text/csv" hidden><b style="font-size:17px;font-weight:500;display:block">${file?esc(file.name):'Drag and drop your CSV here'}</b><span class="lbl">${file?`${(file.size/1024).toFixed(1)} KB · ready to upload`:'or <u style="color:#1a1a1a;font-weight:500">browse your files</u>'}</span></label>
+ <div class="row" style="margin-top:10px"><span class="lbl grow">No file handy?</span><button class="link" id="sample">Use a sample file</button></div>${st.err?`<div class="err">${esc(st.err)}</div>`:''}</div><div class="mf"><span class="grow"></span><button class="btn s" data-x>Cancel</button><button class="btn p" id="uGo" ${file?'':'disabled'}>Upload</button></div>`;
+ const mount=m=>{m.innerHTML=html();const dr=m.querySelector('#drop');
+  m.querySelector('#uf').onchange=e=>take(e.target.files[0]);
+  dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();take(e.dataTransfer.files[0])};
+  m.querySelector('#uTo').onchange=e=>st.to=e.target.value;
+  m.querySelector('#tpl').onclick=()=>{m.querySelector('#tplBox').hidden=false;m.querySelector('#tplCopy').hidden=false};
+  m.querySelector('#tplCopy').onclick=async()=>{try{await navigator.clipboard.writeText(TEMPLATE);toast('Template copied. Paste it into a spreadsheet and save as CSV.')}catch(e){toast('Copy isn\'t available here. Select the text and copy it.')}};
+  m.querySelector('#sample').onclick=()=>{file={name:SAMPLE.name,size:SAMPLE.text.length,text:SAMPLE.text};st.err='';mount(m)};
+  m.querySelector('#uGo').onclick=()=>{if(file)processCsv(file,st.to)};
+  function take(f){if(!f)return;st.err='';if(!/\.csv$/i.test(f.name)){st.err='Only CSV files are accepted. Save your spreadsheet as CSV and try again.';file=null;mount(m);return}if(f.size>102400){st.err='This file is larger than 100 KB. Split it into smaller files.';file=null;mount(m);return}const r=new FileReader();r.onload=()=>{file={name:f.name,size:f.size,text:String(r.result)};mount(m)};r.readAsText(f)}};
+ openModal('',mod=>mount(mod))}
+function processCsv(file,to){const lines=file.text.split(/\r?\n/);const data=[];lines.forEach((ln,i)=>{const c=ln.split(',').map(x=>x.trim());if(c.length<2||!c[0])return;if(!/^-?\d+$/.test(c[1]))return;data.push({row:i+1,raw:c[0],qty:parseInt(c[1])})});
+ if(data.length>200){toast('This file has more than 200 lines. Split it and upload each part.');return}
+ if(!data.length){toast('We couldn\'t read any rows. Check the file uses the template columns.');return}
+ const l=L(to);let added=0;S.issues=[];const picked=[];
+ for(const d of data){const f=findSku(d.raw);if(f&&f.p&&d.qty>0){picked.push({sku:f.p.sku,qty:d.qty});added++}else if(f&&f.p){S.issues.push({id:Math.random(),kind:'q',sku:f.p.sku,qty:d.qty,row:d.row})}else if(f&&f.m){S.issues.push({id:Math.random(),kind:'m',raw:d.raw,m:f.m,qty:Math.max(1,d.qty),row:d.row})}else S.issues.push({id:Math.random(),kind:'nf',raw:d.raw,qty:d.qty,row:d.row})}
+ mergeInto(l,picked);S.bulkTo=to;S.sel=new Set(picked.filter(p=>BY[p.sku].stock).map(p=>p.sku));S.upload={file:file.name,added,total:data.length,to};S.keepSel=true;closeModal();if(location.hash==='#bulk')renderBulk();else location.hash='bulk'}
+/* BUY AGAIN */
+function baRows(){const q=S.baQ.toLowerCase();let r=S.buys.filter(b=>{const p=BY[b.sku];return(!q||hit(p.name+' '+p.brand+' '+p.sku+' '+p.upc,q))&&(!S.inStock||p.stock)});const [k,dir]=S.baSort;const val=b=>{const p=BY[b.sku];return{last:b.last,times:b.times,name:p.name,brand:p.brand,variant:p.variant,price:p.price,total:p.price*b.qty,sku:p.sku}[k]};return [...r].sort((a,b)=>{const x=val(a),y=val(b);return(typeof x==='number'?x-y:String(x).localeCompare(String(y)))*dir})}
+function renderBA(){const rows=baRows();const pool=rows.map(r=>r.sku);const tri=triState(S.baSel,pool);const sel=S.buys.filter(b=>S.baSel.has(b.sku));const tbl=S.baView==='table';
+ const th=(k,t,r)=>{const on=S.baSort[0]===k;return `<th class="${on?'on':''} ${r?'r':''}" aria-sort="${on?(S.baSort[1]>0?'ascending':'descending'):'none'}"><button data-sort="${k}">${t}${on?(S.baSort[1]>0?I.up:I.down):''}</button></th>`};
+ $('#app').innerHTML=`<div class="crumb"><a href="#hub">Home</a> / <a href="#hub">Quick Order</a> / Buy Again</div><h1>Buy Again</h1><p class="sub">Everything you've bought in the last 12 months, by product.</p>
+ <div class="ctrls"><input class="input" id="bsq" placeholder="Search your purchases by name, SKU or UPC" value="${esc(S.baQ)}" aria-label="Search purchases"><span class="grow"></span>${tbl?'':`<label class="lbl" for="baSort">Sort:</label><select class="sel" id="baSort">${[['last:-1','Most recently bought'],['times:-1','Most often bought'],['name:1','Name A–Z'],['price:1','Price low–high']].map(([v,t])=>`<option value="${v}" ${S.baSort.join(':')===v?'selected':''}>${t}</option>`).join('')}</select>`}<button class="ib ${S.inStock?'on':''}" data-pop id="filterBtn" aria-label="Filter">${I.filter}</button><span style="display:inline-flex;border:1px solid #1a1a1a;border-radius:4px;overflow:hidden"><button class="ib ${tbl?'':'on'}" style="border:0;border-radius:0" data-view="list" aria-label="List view" aria-pressed="${!tbl}">${I.list}</button><button class="ib ${tbl?'on':''}" style="border:0;border-radius:0" data-view="table" aria-label="Table view" aria-pressed="${tbl}">${I.table}</button></span></div>
+ <div class="selbar">${cb(tri,'id="selAll"')}<span>Select all (${pool.length})</span><span class="grow"></span><span class="lbl">${S.baSel.size} selected</span><button class="ib" data-pop id="baMenu" aria-label="Actions for selected items" ${S.baSel.size?'':'disabled style="opacity:.35"'}>${I.more}</button></div>
+ ${!rows.length?'<div class="empty"><b>No matches</b>Try a different search or clear the filter.</div>':tbl?`<div class="scroll"><table class="tb"><thead><tr><th style="width:44px"></th>${th('name','Product')}${th('brand','Brand')}${th('sku','SKU')}${th('variant','Variant')}${th('last','Last bought')}${th('times','Bought')}${th('price','Price',1)}<th style="text-align:center">QTY</th>${th('total','Total',1)}</tr></thead><tbody>${rows.map(b=>{const p=BY[b.sku];return `<tr class="${p.stock?'':'oos'}"><td>${cb(S.baSel.has(b.sku)&&p.stock?'on':'',`data-pick="${p.sku}" ${p.stock?'':'disabled'}`)}</td><td><div class="row" style="flex-wrap:nowrap"><span class="pic">${esc(ini(p))}</span><span style="display:grid"><b style="font-weight:500">${esc(p.name)} ${fav(p.sku)?'<span class="heart">♥</span>':''}</b>${p.stock?'':'<span class="st red">Out of stock</span>'}</span></div></td><td>${esc(p.brand)}</td><td style="white-space:nowrap;color:#555">${p.sku}</td><td style="white-space:nowrap;color:#555">${esc(p.variant.split(' · ')[0])}</td><td style="white-space:nowrap">${fmtD(b.last)}</td><td>${b.times}×</td><td class="r">${money(p.price)}</td><td style="text-align:center">${stepper(b.qty,`data-sku="${p.sku}"`,!p.stock)}</td><td class="r tot" style="font-weight:600">${money(p.price*b.qty)}</td></tr>`}).join('')}</tbody></table></div>`:rows.map(b=>itemRow(BY[b.sku],b.qty,S.baSel.has(b.sku),{noTrash:1,extra:`Last bought ${fmtD(b.last)} · Bought ${b.times} ${b.times>1?'times':'time'}`})).join('')}
+ <div class="sticky"><div class="grow"><b>${sel.length} ${sel.length===1?'item':'items'} selected · ${units(sel)} units · ${money(sel.reduce((a,b)=>a+BY[b.sku].price*b.qty,0))}</b><small>Use ••• to save selected items to a list instead.</small></div><button class="btn p" id="toBag" ${sel.length?'':'disabled'}>Add selected to Bag</button></div>`;
+ const app=$('#app');
+ app.querySelector('#bsq').oninput=e=>{S.baQ=e.target.value;const pos=e.target.selectionStart;renderBA();const f=$('#bsq');f.focus();f.setSelectionRange(pos,pos)};
+ const bs=app.querySelector('#baSort');if(bs)bs.onchange=e=>{const [k,d]=e.target.value.split(':');S.baSort=[k,+d];renderBA()};
+ app.onclick=e=>{const t=e.target;
+  const v=t.closest('[data-view]');if(v){S.baView=v.dataset.view;try{localStorage.setItem('qo-view',S.baView)}catch(er){}renderBA();return}
+  const so=t.closest('[data-sort]');if(so){const k=so.dataset.sort;S.baSort=S.baSort[0]===k?[k,-S.baSort[1]]:[k,['last','times','price','total'].includes(k)?-1:1];renderBA();return}
+  if(t.closest('#selAll')){if(tri==='on')S.baSel.clear();else pool.filter(s=>BY[s].stock).forEach(s=>S.baSel.add(s));renderBA();return}
+  const pk=t.closest('[data-pick]');if(pk&&!pk.disabled){const s=pk.dataset.pick;S.baSel.has(s)?S.baSel.delete(s):S.baSel.add(s);renderBA();return}
+  const st=t.closest('[data-step]');if(st){const b=S.buys.find(x=>x.sku===st.dataset.sku);b.qty=Math.max(1,b.qty+ +st.dataset.step);renderBA();return}
+  if(t.closest('#filterBtn')){const p=pop(t.closest('#filterBtn'),`<div class="head">Filter</div><label><input type="checkbox" id="fIn" ${S.inStock?'checked':''}> In stock only</label>`);p.querySelector('#fIn').onchange=ev=>{S.inStock=ev.target.checked;closePop();renderBA()};return}
+  if(t.closest('#toBag')){addToBag(sel);return}
+  if(t.closest('#baMenu')&&S.baSel.size){const p=pop(t.closest('#baMenu'),`<div class="head">${S.baSel.size} selected</div><button data-a="list">Add to a list <span class="grow"></span>›</button><button data-a="new">Add to a new list</button>`);
+   p.onclick=ev=>{const a=ev.target.closest('[data-a]');const rowsSel=S.buys.filter(b=>S.baSel.has(b.sku)).map(b=>({sku:b.sku,qty:b.qty}));if(!a)return;
+    if(a.dataset.a==='new'){closePop();newListModal(id=>{S.baSel.clear();renderBA()},rowsSel);return}
+    p.innerHTML=`<div class="head">Add ${rowsSel.length} to…</div>${S.lists.map(o=>`<button data-to="${o.id}">${esc(o.name)}</button>`).join('')}`;
+    p.onclick=ev2=>{const b=ev2.target.closest('[data-to]');if(!b)return;const dest=L(b.dataset.to);mergeInto(dest,rowsSel);closePop();S.baSel.clear();renderBA();toast(`${rowsSel.length} ${rowsSel.length>1?'items':'item'} added to ${dest.name}.`,[['Open list',()=>{location.hash='list-'+dest.id}]])}};return}};
+ app.onchange=e=>{const q=e.target.closest('[data-qty]');if(q){const b=S.buys.find(x=>x.sku===q.dataset.sku);b.qty=Math.max(1,parseInt(q.value)||1);renderBA()}}}
+/* BAG */
+function renderBag(){const tot=S.bag.reduce((a,i)=>a+BY[i.sku].price*i.qty,0);
+ $('#app').innerHTML=`<div class="crumb"><a href="#hub">Home</a> / Shopping Bag</div><h1>Shopping Bag (${bagCount()})</h1><p class="sub">This prototype ends at the bag. Checkout isn't part of the test.</p><div style="margin-top:22px">${S.bag.length?S.bag.map(i=>itemRow(BY[i.sku],i.qty,false)).join('').replaceAll('class="cb ','hidden class="cb '):`<div class="empty"><b>Your bag is empty</b>Add items from a list, Bulk Add or Buy Again.<div style="margin-top:16px"><a class="btn p" href="#hub" style="text-decoration:none">Go to Quick Order</a></div></div>`}</div>${S.bag.length?`<div class="sticky"><div class="grow"><b>Subtotal (${bagCount()} units): ${money(tot)}</b><small>Free shipping at $50.</small></div><button class="btn p" disabled title="Not part of this prototype">Checkout</button></div>`:''}`;
+ const app=$('#app');app.onclick=e=>{const st=e.target.closest('[data-step]');if(st){const b=S.bag.find(x=>x.sku===st.dataset.sku);b.qty=Math.max(1,b.qty+ +st.dataset.step);renderBag();return}const d=e.target.closest('[data-del]');if(d){S.bag=S.bag.filter(x=>x.sku!==d.dataset.del);renderBag()}};app.onchange=e=>{const q=e.target.closest('[data-qty]');if(q){const b=S.bag.find(x=>x.sku===q.dataset.sku);b.qty=Math.max(1,parseInt(q.value)||1);renderBag()}}}
+window.addEventListener('hashchange',route);route();
+}
+</script>
