@@ -23,11 +23,6 @@ const CATALOG_ROWS = [
   ['USA-045003','Olaplex','No. 3 Hair Perfector','3.3 fl oz',20.16,0,'Treatment','Bond Maintenance','Repair','',5],
   ['USA-045006','Olaplex','No. 6 Bond Smoother','3.3 fl oz',30.00,0,'Styling','Bond Maintenance','Smoothing','',4],
   ['USA-039129','GIBS Grooming','Styling Texture Powder','1 oz',6.30,1,'Styling','Grooming','Volume','',4],
-  ['USA-552210','Salon Care','Embossed Foil Roll 500 ft','1 roll',18.99,0,'Supplies','Foils','','',4],
-  ['USA-552215','Salon Care','Pop-Up Foil Sheets 5 x 10.75','500 ct',14.49,0,'Supplies','Foils','','',4],
-  ['USA-552300','Salon Care','Nitrile Gloves, Medium','100 ct',9.99,0,'Supplies','Gloves','','',4],
-  ['USA-552320','Salon Care','Tint Brush Set','3 ct',4.49,0,'Supplies','Color Tools','','',4],
-  ['USA-552400','Salon Care','Neck Strips','5 x 100 ct',7.32,0,'Supplies','Neck Strips','','',4],
   ['USA-338313','Framesi','Color Lover Curl Define Conditioner','1 L',23.59,0,'Conditioner','Color Lover','Color Protect','',4],
   ['USA-015601','Framesi','FramColor 2001 10.00 Ultra Light Blonde','2 fl oz',10.69,0,'Permanent Color','FramColor 2001','Gray Coverage','Blonde',4],
   ['USA-338400','Framesi','Morphosis Repair Rich Treatment','6.8 fl oz',29.50,0,'Treatment','Morphosis','Repair','',4],
@@ -42,9 +37,6 @@ const CATALOG_ROWS = [
   ['USA-040161','Matrix','SoColor Sync 1A Ash','1A · 3 oz',9.75,0,'Demi-Permanent Color','SoColor Sync','Toning','Black',4],
   ['USA-040170','Matrix','SoColor Sync 8N Light Blonde','8N · 3 oz',9.75,0,'Demi-Permanent Color','SoColor Sync','Toning','Blonde',4],
   ['USA-040190','Matrix','SoColor Pre-Bonded Developer 20 Vol','32 fl oz',13.50,0,'Developer','SoColor','','',4],
-  ['USA-112040','Redken','Shades EQ Gloss 09V Platinum Ice','2 fl oz',11.40,0,'Demi-Permanent Color','Shades EQ','Toning','Blonde',5],
-  ['USA-112045','Redken','Shades EQ Gloss 06NB Brandy','2 fl oz',11.40,0,'Demi-Permanent Color','Shades EQ','Toning','Brown',5],
-  ['USA-112300','Redken','Acidic Bonding Concentrate Shampoo','10.1 fl oz',24.00,0,'Shampoo','Acidic Bonding Concentrate','Repair','',5],
   ['USA-210500','Paul Mitchell','Tea Tree Special Shampoo','10.14 fl oz',13.99,0,'Shampoo','Tea Tree','Scalp Care','',5],
   ['USA-210510','Paul Mitchell','Tea Tree Special Conditioner','10.14 fl oz',14.99,0,'Conditioner','Tea Tree','Scalp Care','',5],
   ['USA-210620','Paul Mitchell','Super Clean Extra Hairspray','9.5 oz',15.49,0,'Styling','Finishing','Hold','',4],
@@ -71,11 +63,11 @@ const DATA = {
      Favorites is a real list: a heart is filled when the SKU is in it. */
   lists: [
     { id:'quick-order', name:'Quick Order', isDefault:true, updated:'Nov 24', items:[
-      ['USA-049301',3,false],['USA-045020',1,false],['USA-552210',2,false],['USA-039129',1,false],
+      ['USA-049301',3,false],['USA-045020',1,false],['USA-039129',1,false],
       ['USA-819886',2,false],['USA-486160',4,false],['USA-338313',1,false],['USA-777104',1,false],
-      ['USA-639202',1,false],['USA-112300',1,false],['USA-210500',2,false],['USA-210510',2,false],
+      ['USA-639202',1,false],['USA-210500',2,false],['USA-210510',2,false],
       ['USA-305020',1,false],['USA-040170',3,false],['USA-015601',3,false],['USA-486170',4,false],
-      ['USA-552320',2,false],['USA-552400',1,false],['USA-045030',1,false],['USA-777106',1,false],
+      ['USA-045030',1,false],['USA-777106',1,false],
       ['USA-049302',2,false],['USA-210620',1,false],['USA-501020',1,false],['USA-820110',1,false]
     ]},
     { id:'favorites', name:'Favorites', isDefault:true, updated:'Nov 24', items:[
@@ -85,34 +77,33 @@ const DATA = {
     { id:'monthly-stock', name:'Monthly Stock', isDefault:false, updated:'Nov 3', items:[
       ['USA-486160',6,false],['USA-049301',3,false],['USA-819886',2,false],['USA-039129',1,false],
       ['USA-486113',4,false],['USA-045020',2,false],['USA-486950',1,false],['USA-338313',1,false],
-      ['USA-819881',2,false],['USA-015601',3,false],['USA-819900',1,false],['USA-552210',1,false]
+      ['USA-819881',2,false],['USA-015601',3,false],['USA-819900',1,false]
     ]},
     { id:'weekly-color-bar', name:'Weekly Color Bar', isDefault:false, updated:'Nov 24', items:[
-      ['USA-486113',4,false],['USA-486146',4,false],['USA-819881',2,false],['USA-552210',1,false],
-      ['USA-112040',2,false],['USA-040161',2,false],['USA-552300',1,false],['USA-820110',1,false]
+      ['USA-486113',4,false],['USA-486146',4,false],['USA-819881',2,false],
+      ['USA-040161',2,false],['USA-820110',1,false]
     ]}
   ],
 
   /* Buy Again · past orders, newest first. Item tuple: [sku, qty last ordered].
      The first four are the production examples; the rest sit behind "Load more". */
   orders: [
-    { id:'661005699', date:'2026-11-04', items:[['USA-552320',8]] },
     { id:'661005679', date:'2026-11-03', items:[['USA-049301',1],['USA-045003',2]] },
-    { id:'661005677', date:'2026-11-03', items:[['USA-338313',1],['USA-777104',1],['USA-015601',3],['USA-777106',1],['USA-552300',1],['USA-552400',1]] },
-    { id:'660998812', date:'2026-10-21', items:[['USA-552210',1],['USA-015601',1],['USA-819886',2],['USA-112040',3]] },
+    { id:'661005677', date:'2026-11-03', items:[['USA-338313',1],['USA-777104',1],['USA-015601',3],['USA-777106',1]] },
+    { id:'660998812', date:'2026-10-21', items:[['USA-015601',1],['USA-819886',2]] },
     { id:'660991204', date:'2026-10-07', items:[['USA-486160',6],['USA-486113',4],['USA-486146',4],['USA-486950',1],['USA-045020',2]] },
     { id:'660984471', date:'2026-09-30', items:[['USA-049302',2],['USA-049310',1],['USA-639202',1],['USA-639210',1]] },
-    { id:'660979020', date:'2026-09-12', items:[['USA-039129',2],['USA-031483',1],['USA-552215',1],['USA-819881',2],['USA-819843',1]] },
-    { id:'660970388', date:'2026-08-28', items:[['USA-040161',2],['USA-040170',2],['USA-040190',1],['USA-112045',2]] },
+    { id:'660979020', date:'2026-09-12', items:[['USA-039129',2],['USA-031483',1],['USA-819881',2],['USA-819843',1]] },
+    { id:'660970388', date:'2026-08-28', items:[['USA-040161',2],['USA-040170',2],['USA-040190',1]] },
     { id:'660962157', date:'2026-08-14', items:[['USA-486170',3],['USA-486900',2],['USA-819900',1],['USA-820110',1],['USA-045030',1],['USA-045006',1]] },
     { id:'660955930', date:'2026-07-31', items:[['USA-338400',1],['USA-777110',1],['USA-777200',2],['USA-639300',1]] },
-    { id:'660948816', date:'2026-07-17', items:[['USA-112300',1],['USA-210500',2],['USA-210510',2],['USA-210620',1]] },
+    { id:'660948816', date:'2026-07-17', items:[['USA-210500',2],['USA-210510',2],['USA-210620',1]] },
     { id:'660940072', date:'2026-07-02', items:[['USA-305020',1],['USA-305110',2],['USA-501020',1],['USA-501300',1]] },
-    { id:'660931545', date:'2026-06-18', items:[['USA-486160',4],['USA-049301',2],['USA-552210',2],['USA-338313',1]] },
+    { id:'660931545', date:'2026-06-18', items:[['USA-486160',4],['USA-049301',2],['USA-338313',1]] },
     { id:'660922310', date:'2026-06-04', items:[['USA-486113',3],['USA-015601',2],['USA-777104',1],['USA-045020',1]] }
   ],
 
-  /* Upload a file · simulated monthly-restock.csv (20 rows). Row tuple: [sku or UPC, qty]. */
+  /* Upload a file · simulated monthly-restock.csv (17 rows). Row tuple: [sku or UPC, qty]. */
   upload: {
     fileName: 'monthly-restock.csv',
     fileSize: '1.2 KB',
@@ -121,8 +112,7 @@ const DATA = {
       ['USA-4860',2],
       ['USA-819886',6],['USA-819881',1],['USA-045020',2],['USA-045030',1],
       ['USA-549301',3],
-      ['USA-552210',3],['USA-338313',3],['USA-015601',2],['USA-777104',6],['USA-777106',2],['USA-820110',2],
-      ['USA-112040',5],['USA-552300',4]
+      ['USA-338313',3],['USA-015601',2],['USA-777104',6],['USA-777106',2],['USA-820110',2]
     ]
   },
 
@@ -130,7 +120,7 @@ const DATA = {
 };
 
 /* Product thumbnails (real photos from the retailer's catalog; see assets/img/sources.json).
-   Products missing here keep the grey placeholder with brand initials. */
+   Every product in the catalog has a photo. */
 DATA.images = {
   'USA-486160': 'assets/img/033930.jpg',
   'USA-486113': 'assets/img/033930.jpg',
@@ -182,7 +172,7 @@ const COPY = {
   defaultTag: 'Default list',
   backToLists: 'Back to My Lists',
   buyAgainTitle: 'Buy Again',
-  buyAgainHubMeta: '48 items · Last order Nov 3',
+  buyAgainHubMeta: '40 items · Last order Nov 3',
   ordersSubtitle: 'Your past orders. Open an order to reorder its items.',
   productsSubtitle: 'Every product you bought in the last 12 months, one row per product.',
   listSearchLabel: 'Search this list',

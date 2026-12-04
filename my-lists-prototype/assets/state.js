@@ -1,6 +1,6 @@
 /* State: persisted in localStorage so it carries across pages and survives refresh.
    Falls back to memory when storage is blocked (some browsers on file://). */
-const STORE_KEY = 'mylists-proto-v2'; // bumped so browsers drop the old pre-selected state
+const STORE_KEY = 'mylists-proto-v3'; // bumped when seed data changes so browsers drop stale state
 const FLASH_KEY = 'mylists-proto-flash';
 const APPLY_KEY = 'mylists-proto-apply-filters';
 let memoryState = null;
