@@ -9,13 +9,21 @@ const DPAGE = { list: 5, table: 10, orders: 4, orderItems: 4, products: 10, revi
 const dListUrl = id => `desktop-list.html?id=${encodeURIComponent(id)}`;
 
 /* ---------- Shell ---------- */
-const CATS = ['Holiday', 'Hair Color', 'Hair Care', 'Tools & Appliances', 'Salon Supplies', 'Skin & Body', 'Nails', 'Barber', 'Brands', 'New Arrivals', 'Deals'];
+const CATS = ['Hair Color', 'Hair Care', 'Tools & Appliances', 'Salon Essentials', 'Skin & Body', 'Nails', 'Barber', 'Last Chance', 'Brands'];
 function shell(main, { bar = '', overlay = '', mobileHref = 'hub.html' } = {}) {
+  const pin = svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 22, 'stroke-width="1.6"');
+  const truck = svg('<path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>', 22, 'stroke-width="1.6"');
   return `<header class="d-header"><div class="wrap">
       <a class="d-wordmark" href="desktop.html">${esc(COPY.wordmark)}</a>
-      <button type="button" class="d-search" data-act="oos">Search</button>
-      <span class="d-store">Your Store: 1125 Catalina Dr.</span>
-      <nav aria-label="Account"><button type="button" data-act="oos">Account</button><a class="on" href="desktop.html" aria-current="page">My Lists</a><button type="button" data-act="bag">Bag (${S.bag})</button></nav>
+      <span class="d-gap" aria-hidden="true"></span>
+      <span class="d-loc">${pin}<span><small>Your Store:</small><button type="button" data-act="oos">1125 Catalina Dr</button></span></span>
+      <span class="d-div" aria-hidden="true"></span>
+      <span class="d-loc">${truck}<span><small>Ship To:</small><button type="button" data-act="oos">450 Market St</button></span></span>
+      <nav aria-label="Account">
+        <button type="button" data-act="oos">${ICON.user(28)}<span>Hi, <b>there!</b></span></button>
+        <a class="on" href="desktop.html" aria-current="page">${ICON.lists(28)}<span>My Lists</span></a>
+        <button type="button" data-act="bag">${ICON.bag(S.bag, 28)}<span>Cart</span></button>
+      </nav>
     </div></header>
     <div class="d-cats"><div class="wrap">${CATS.map(c => `<button type="button" data-act="oos">${esc(c)}</button>`).join('')}</div></div>
     <main class="d-main"><div class="wrap">${main}</div></main>
@@ -35,6 +43,7 @@ document.addEventListener('click', e => {
   const a = t.dataset.act;
   if (a === 'bag') toast(COPY.bagOutOfScope);
   if (a === 'oos') toast('Not part of this prototype');
+  if (a === 'notify') toast("We'll email you when it's back in stock");
   if (a === 'reset') { resetState(); location.reload(); }
 });
 
@@ -65,7 +74,7 @@ document.addEventListener('click', e => {
 }, true);
 
 const panelHead = (title, subtitle) => `<div class="panel-head"><div><h2 id="panel-title">${esc(title)}</h2>${subtitle ? `<div class="subtitle">${esc(subtitle)}</div>` : ''}</div>
-  <button type="button" class="close" data-act="close-panel" aria-label="Close">✕</button></div>`;
+  <button type="button" class="close" data-act="close-panel" aria-label="Close">${ICON.close(24)}</button></div>`;
 function panel(cls, inner) {
   const enter = !ui.panelShown; ui.panelShown = true;
   return `<div class="scrim" data-act="close-panel"></div><aside class="panel ${cls}${enter ? ' enter' : ''}" role="dialog" aria-modal="true" aria-labelledby="panel-title" tabindex="-1">${inner}</aside>`;
@@ -76,10 +85,10 @@ const modal = inner => `<div class="scrim" data-act="close-panel"></div><div cla
 function menu(id, label, items, { right = false, disabled = false } = {}) {
   const open = ui.menu === id;
   return `<span class="menu-anchor">
-    <button type="button" class="icon-btn" data-act="menu" data-menu="${id}" aria-haspopup="menu" aria-expanded="${open}" aria-label="${esc(label)}" ${disabled ? 'disabled' : ''}>${ICON.more()}</button>
+    <button type="button" class="dots" data-act="menu" data-menu="${id}" aria-haspopup="menu" aria-expanded="${open}" aria-label="${esc(label)}" ${disabled ? 'disabled' : ''}>${ICON.more()}</button>
     ${open ? `<div class="menu${right ? ' right' : ''}" role="menu">${items.map(it => it === '-' ? '<div class="sep" role="separator"></div>' : `
       <div style="position:relative">
-        <button type="button" role="menuitem" class="mi${it.danger ? ' danger' : ''}" data-act="${it.sub ? 'submenu' : it.act}" data-sub="${it.subId || ''}" ${it.sub ? `aria-haspopup="menu" aria-expanded="${ui.sub === it.subId}"` : ''} ${it.disabled ? 'disabled' : ''}>
+        <button type="button" role="menuitem" class="mi${it.danger ? ' danger' : ''}" data-act="${it.sub ? 'submenu' : it.act}" data-sub="${it.subId || ''}" ${it.key ? `data-key="${esc(it.key)}"` : ''} ${it.sub ? `aria-haspopup="menu" aria-expanded="${ui.sub === it.subId}"` : ''} ${it.disabled ? 'disabled' : ''}>
           <span class="grow">${esc(it.label)}</span>${it.sub ? ICON.right(16) : ''}</button>
         ${it.sub && ui.sub === it.subId ? `<div class="menu sub-menu" role="menu"><div class="mhead">${esc(it.subTitle || 'Choose a list')}</div>${it.sub.map(s => `<button type="button" role="menuitem" class="mi" data-act="${s.act}" data-to="${esc(s.to)}"><span class="grow">${esc(s.label)}</span></button>`).join('') || '<div class="mhead">No other lists yet</div>'}</div>` : ''}
       </div>`).join('')}</div>` : ''}
@@ -97,12 +106,12 @@ const viewToggle = view => `<span class="vtoggle" role="group" aria-label="View"
   <button type="button" data-act="view" data-view="list" aria-pressed="${view === 'list'}" aria-label="List view">${svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', 18)}</button>
   <button type="button" data-act="view" data-view="table" aria-pressed="${view === 'table'}" aria-label="Table view">${svg('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16"/>', 18)}</button>
 </span>`;
-const filterBtn = count => `<button type="button" class="filter-btn" data-act="open-filter">${ICON.sliders()}Filter${count ? `<span class="badge" aria-label="${count} filters applied">${count}</span>` : ''}</button>`;
+const filterBtn = count => `<button type="button" class="filter-btn" data-act="open-filter">${ICON.sliders(22)}Filter${count ? `<span class="badge" aria-label="${count} filters applied">${count}</span>` : ''}</button>`;
 const filterParamsD = f => Object.fromEntries(COPY.filterGroups.map(([k]) => [k, (f[k] || []).join(',') || null]));
 function chipsD(filters) {
   if (!filterCount(filters)) return '';
   return `<div class="chips-row">${Object.entries(filters).flatMap(([k, vals]) => vals.map(v =>
-    `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">✕</button></span>`)).join('')}
+    `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${ICON.close(20)}</button></span>`)).join('')}
     <button type="button" class="link-btn" data-act="clear-filters">Clear all</button></div>`;
 }
 const swatchTone = { Blonde: '#E6E0D2', Brown: '#4A3B30', Black: '#111', Red: '#9C3B2E' };
@@ -111,7 +120,7 @@ const variant = p => p.color && /·/.test(p.meta) ? `<span class="swatch"><i sty
 const trashBtn = (key, name) => `<button type="button" class="trash" data-act="trash" data-key="${esc(key)}" aria-label="Remove ${esc(name)}">${ICON.trash()}</button>`;
 
 /* Item row (Item Card, desktop) */
-function itemRow(p, { key, qty, sel, extra, trash = true, lastQty }) {
+function itemRow(p, { key, qty, sel, extra, trash = false, lastQty, menuFor }) {
   return `<article class="row${p.oos ? ' is-oos' : ''}">
     ${checkbox(sel && !p.oos, `data-act="sel" data-key="${esc(key)}" ${p.oos ? 'disabled' : ''}`, `Select ${p.name}`)}
     ${thumb(p, 72)}
@@ -119,13 +128,16 @@ function itemRow(p, { key, qty, sel, extra, trash = true, lastQty }) {
       <span class="brand">${esc(p.brand)}</span>
       <span class="pname">${esc(p.name)}${heart(p)}</span>
       <span class="detail">SKU ${p.sku} · ${esc(p.meta)}</span>
-      ${extra ? `<span class="stock">${esc(extra)}</span>` : p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span>` : `<span class="stock">In stock</span>`}
-      ${extra && p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span>` : ''}
+      ${extra ? `<span class="stock">${esc(extra)}</span>` : p.oos ? '' : `<span class="stock">In stock</span>`}
+      ${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span><button type="button" class="notify" data-act="notify">Notify me when it's back</button>` : ''}
     </div>
     <span class="ea">${money(p.price)} ea</span>
     ${lastQty ? `<span class="qty-col">${stepper(qty, key, { disabled: p.oos })}<span class="last">Last ordered: ${lastQty}</span></span>` : stepper(qty, key, { disabled: p.oos })}
     <span class="line-total">${money(p.price * qty)}</span>
     ${trash ? trashBtn(key, p.name) : ''}
+    ${menuFor ? menu(`item:${key}`, `More actions for ${p.name}`, [
+      { label: 'Move to another list', act: 'item-move', key }, { label: 'Copy to another list', act: 'item-copy', key },
+      '-', { label: 'Remove from list', act: 'trash', key, danger: true }], { right: true }) : ''}
   </article>`;
 }
 
@@ -177,7 +189,7 @@ function filterPanel(pool, q) {
   const f = ui.draft;
   const groups = COPY.filterGroups.map(([key, label]) => ({ key, label, options: facetOptions(pool, key) })).filter(g => g.options.length);
   const n = pool.filter(s => matches(product(s), q) && passesFilters(product(s), f)).length;
-  const chips = Object.entries(f).flatMap(([k, vals]) => vals.map(v => `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="fchip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">✕</button></span>`)).join('');
+  const chips = Object.entries(f).flatMap(([k, vals]) => vals.map(v => `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="fchip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${ICON.close(20)}</button></span>`)).join('');
   return panel('narrow filter', `${panelHead('Filter')}
     <div class="panel-body">
       <section class="sel-filters" aria-label="Selected Filters">
@@ -231,13 +243,12 @@ function resultsD(rows, { fromFile, list, limit, more } = {}) {
       ${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}<span>Select all</span>
       <span class="n">${plural(rows.length, fromFile ? 'row' : 'result')}${errs.length ? ` · ${errs.length} need attention` : ''}</span>
     </div>
-    ${errs.length ? `<div class="attn-summary" role="alert">${errs.length === 1 ? `1 ${fromFile ? 'row needs' : 'entry needs'} attention. Update or remove it to add it to ${esc(list.name)}.` : `${errs.length} ${fromFile ? 'rows need' : 'entries need'} attention. Update or remove them to add them to ${esc(list.name)}.`}</div>` : ''}
+    ${errs.length ? `<div class="attn-summary" role="alert">${errs.length === 1 ? `1 ${fromFile ? 'row needs' : 'entry needs'} attention.` : `${errs.length} ${fromFile ? 'rows need' : 'entries need'} attention.`}</div>` : ''}
     ${errs.map(r => `<div class="err-row"><div class="line">
         ${checkbox(false, 'disabled', `Select ${r.raw}`)}
         ${field({ id: `fix-${r.key}`, label: r.row ? `Row ${r.row} · SKU / UPC` : 'SKU / UPC', value: r.raw, error: true, attrs: `data-fix="${esc(r.key)}"` })}
-        ${stepper(r.qty, r.key, { compact: true })}
         ${trashBtn(r.key, r.raw)}
-      </div><span class="msg">${esc(r.error)}</span></div>`).join('')}
+      </div><span class="msg">${ICON.alert()}${esc(r.error)}</span></div>`).join('')}
     ${shownItems.map(r => { const p = product(r.sku); return `<div class="pcard${p.oos ? ' is-oos' : ''}">
       ${checkbox(r.sel && !p.oos, `data-act="sel" data-key="${esc(r.key)}" ${p.oos ? 'disabled' : ''}`, `Select ${p.name}`)}
       ${thumb(p, 48)}
@@ -381,7 +392,7 @@ const nameDlg = { value: '', error: '' };
 const NAME_HELP = "Up to 40 characters. Use a name you'll recognize, like a day or a station.";
 const modalFoot = (ok, label, { danger = false, disabled = false } = {}) => `<div class="panel-foot">
   <button type="button" class="btn btn-secondary" data-act="close-panel">Cancel</button>
-  <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-act="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
+  <button type="button" class="btn btn-primary" data-act="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
 function nameModal(title, okLabel) {
   return modal(`${panelHead(title)}
     <div class="panel-body">${field({ id: 'name', label: 'List name', placeholder: 'e.g. Color Bar', value: nameDlg.value, error: nameDlg.error, clear: true, attrs: 'maxlength="40" data-autofocus' })}
@@ -482,6 +493,16 @@ D.hub = () => {
   appEl().onkeydown = e => { if (e.target.id === 'name' && e.key === 'Enter') $('[data-act="name-ok"]').click(); };
 };
 
+/* V5-D7 · no match that looks like a product number offers to add it */
+function noMatchD(l, q) {
+  const t = q.trim().toUpperCase().replace(/^USA-/, '');
+  const sku = /^\d{5,6}$/.test(t) && DATA.catalog['USA-' + t] && !l.items.some(i => i.sku === 'USA-' + t) ? 'USA-' + t : null;
+  if (!q.trim() || !sku) return `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`;
+  return `<div class="no-match"><h2>No products in ${esc(l.name)} match "${esc(q.trim())}"</h2>
+    <p>That looks like a product number. You can add it to this list straight away.</p>
+    <button type="button" class="btn btn-secondary" data-act="add-sku" data-sku="${esc(sku)}">Add ${esc(t)} to ${esc(l.name)}</button></div>`;
+}
+
 /* =========================================================
    V2-2 / V2-Q / V2-F · List detail, V3-F2 filtered
    ========================================================= */
@@ -520,19 +541,19 @@ D.list = () => {
     ], { right: true, disabled: !sel.length });
     const body = !l.items.length
       ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use Bulk Add or upload a file to add items.</div>`
-      : !rows.length ? `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`
+      : !rows.length ? noMatchD(l, st.q)
       : `${st.view === 'table'
           ? itemTable(shown.map(i => ({ key: i.sku, sku: i.sku, qty: i.qty, sel: i.sel })), { trash: true })
-          : `<div class="rows">${shown.map(i => itemRow(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel })).join('')}</div>`}
+          : `<div class="rows">${shown.map(i => itemRow(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, menuFor: true })).join('')}</div>`}
          ${rows.length > shown.length ? `<button type="button" class="more-link" data-act="more">Show ${rows.length - shown.length} more items</button>` : ''}`;
     const main = `<a class="back" href="desktop.html">&lt; ${esc(COPY.backToLists)}</a>
       <div class="head-row"><div class="titles"><div class="title-line"><h1>${esc(l.name)}</h1>${l.isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : listMenu}</div>
         <p class="meta">${plural(l.items.length, 'item')} · Updated ${esc(l.updated)}</p></div>
         <div class="head-actions"><button type="button" class="btn btn-secondary" data-act="upload">Upload a file</button><button type="button" class="btn btn-secondary" data-act="bulk">+ Bulk Add</button></div></div>
-      <div class="tools"><div class="search">${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchPlaceholder, value: st.q, clear: true })}</div><span class="grow"></span>
+      <div class="tools"><div class="search">${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true })}</div><span class="grow"></span>
         <div class="sort">${sortSelect('sort', COPY.listSorts, st.sort)}</div>${filterBtn(filterCount(st.filters))}${viewToggle(st.view)}</div>
       ${chipsD(st.filters)}
-      ${l.items.length ? `<div class="toolbar">${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
+      ${l.items.length && rows.length ? `<div class="toolbar">${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
         <span>Select all (${rows.length})</span><span class="n">${sel.length} selected</span>${selMenu}</div>` : ''}
       ${body}`;
     const bar = `<span class="note">Items stay in this list after you add them to the bag.</span><button type="button" class="btn btn-primary" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button>`;
@@ -541,7 +562,10 @@ D.list = () => {
       : ui.panel === 'upload' ? uploadPanel(l)
       : ui.panel === 'rename' ? nameModal('Rename list', 'Save')
       : ui.panel === 'delete' ? deleteModal(l)
-      : ui.panel === 'move' || ui.panel === 'copy' ? pickModal({ title: `${ui.panel === 'move' ? 'Move' : 'Copy'} ${plural(sel.length, 'item')} to`, subtitle: `From ${l.name}`, lists: others, okLabel: `${ui.panel === 'move' ? 'Move' : 'Copy'} ${plural(sel.length, 'item')}` })
+      : ui.panel === 'move' || ui.panel === 'copy' ? (() => {
+          const n = ui.itemSku ? 1 : sel.length, verb = ui.panel === 'move' ? 'Move' : 'Copy';
+          return pickModal({ title: ui.itemSku ? `${verb} ${product(ui.itemSku).name} to` : `${verb} ${plural(n, 'item')} to`, subtitle: `From ${l.name}`, lists: others, okLabel: `${verb} ${plural(n, 'item')}` });
+        })()
       : '';
     mount(shell(main, { bar, overlay, mobileHref: `list.html?id=${encodeURIComponent(id)}` }));
     sync();
@@ -552,7 +576,7 @@ D.list = () => {
     qty: k => find(k).qty,
     setQty: (k, n) => { find(k).qty = n; commit(); rerender(); },
     toggle: k => { const i = find(k); i.sel = !i.sel; commit(); rerender(); },
-    remove: k => { const undo = undoList(l); const p = product(k); l.items = l.items.filter(i => i.sku !== k); commit(); rerender(); toast(`${p.name} removed`, undo); }
+    remove: k => { const undo = undoList(l); const p = product(k); l.items = l.items.filter(i => i.sku !== k); commit(); ui.menu = null; rerender(); toast(`${p.name} removed`, undo); }
   };
   appEl().onclick = e => {
     const t = e.target.closest('[data-act]');
@@ -573,12 +597,14 @@ D.list = () => {
     if (a === 'bulk') startBulk();
     if (a === 'upload') startUpload();
     if (a === 'to-bag') { const n = addToBag(selected().map(i => ({ sku: i.sku, qty: i.qty }))); rerender(); toast(`${plural(n, 'item')} added to your bag`, viewBag); }
-    if (a === 'move-open' || a === 'copy-open') openPanel(a.replace('-open', ''));
+    if (a === 'move-open' || a === 'copy-open') openPanel(a.replace('-open', ''), { itemSku: null });
+    if (a === 'item-move' || a === 'item-copy') openPanel(a.replace('item-', ''), { itemSku: t.dataset.key });
+    if (a === 'add-sku') { const sku = t.dataset.sku; mergeIntoList(l, [{ sku, qty: 1 }]); commit(); st.q = ''; rerender(); toast(`${product(sku).name} added to ${l.name}`); }
     if (a === 'pick-list') { ui.pick = t.dataset.id; rerender(); $('.modal [data-act="pick-list"][aria-checked="true"]').focus(); }
     if (a === 'pick-ok' && ui.pick) {
       const mode = ui.panel;
       const dest = getList(ui.pick);
-      const sel = selected();
+      const sel = ui.itemSku ? [find(ui.itemSku)].filter(Boolean) : selected();
       const skus = sel.map(i => i.sku);
       mergeIntoList(dest, sel.map(i => ({ sku: i.sku, qty: i.qty })));
       if (mode === 'move') l.items = l.items.filter(i => !skus.includes(i.sku)); else l.items.forEach(i => { if (skus.includes(i.sku)) i.sel = false; });

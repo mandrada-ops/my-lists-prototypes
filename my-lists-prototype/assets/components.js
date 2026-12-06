@@ -10,13 +10,21 @@ const ICON = {
   up: (s = 18) => svg('<path d="m6 15 6-6 6 6"/>', s),
   right: (s = 18) => svg('<path d="m9 6 6 6-6 6"/>', s),
   left: (s = 14) => svg('<path d="m15 6-6 6 6 6"/>', s),
-  sliders: (s = 18) => svg('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', s),
-  trash: (s = 18) => svg('<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>', s),
-  search: (s = 18) => svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', s),
-  plus: (s = 18) => svg('<path d="M12 5v14M5 12h14"/>', s),
-  minus: (s = 18) => svg('<path d="M5 12h14"/>', s),
-  menu: (s = 22) => svg('<path d="M3 6h18M3 12h18M3 18h18"/>', s),
-  more: () => `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`
+  sliders: (s = 20) => svg('<path d="M3 6h18M6 12h12M10 18h4"/>', s, 'stroke-width="1.75"'),
+  trash: (s = 22) => svg('<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>', s, 'stroke-width="1.75"'),
+  search: (s = 20) => svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', s, 'stroke-width="1.75"'),
+  plus: (s = 18) => svg('<path d="M12 5v14M5 12h14"/>', s, 'stroke-width="1.75"'),
+  minus: (s = 18) => svg('<path d="M5 12h14"/>', s, 'stroke-width="1.75"'),
+  close: (s = 20) => svg('<path d="M6 6l12 12M18 6 6 18"/>', s, 'stroke-width="1.75"'),
+  menu: (s = 28) => svg('<path d="M3 6h18M3 12h18M3 18h18"/>', s, 'stroke-width="1.75"'),
+  alert: (s = 14) => svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>', s),
+  user: (s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5z"/></svg>`,
+  lists: (s = 28) => svg('<rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M9 6h6M12.6 9.5 10.4 13h3.2l-2.2 3.5"/>', s, 'stroke-width="1.5"'),
+  bag: (n, s = 28) => `<span class="bag-ico"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M4.5 8h15l-1 13.5h-13z"/></svg><b>${n}</b></span>`,
+  heart: (s = 24) => svg('<path d="M12 20.5s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 6.1-8 11-8 11z"/>', s, 'stroke-width="1.6"'),
+  heartOn: (s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 6.1-8 11-8 11z"/></svg>`,
+  /* Black Label ••• is the vertical ellipsis */
+  more: (s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`
 };
 
 /* ---------- Navigation ---------- */
@@ -35,6 +43,7 @@ const swapSheet = url => location.replace(withParams(url, { return: params.get('
 /* Close the current sheet: slide down, then go back (or to ?return= when there is no history) */
 function closeSheet(flash, fallback) {
   if (flash) setFlash(flash);
+  keepSelectionOnNextLoad(); // the page underneath keeps what the user had picked
   const sheet = $('.sheet');
   const go = () => {
     if (history.length > 1 && !fallback) history.back();
@@ -44,7 +53,21 @@ function closeSheet(flash, fallback) {
   else go();
 }
 /* Pages restored from the back/forward cache must re-read shared state */
-addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+addEventListener('pageshow', e => { if (e.persisted) { keepSelectionOnNextLoad(); location.reload(); } });
+
+/* Quantity field: tapping the number opens the numeric keypad, selects the current value
+   so typing replaces it, keeps digits only, and Enter / Done commits it. */
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t.matches && t.matches('.stepper input')) setTimeout(() => { try { t.select(); } catch (err) {} }, 0);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.matches && t.matches('.stepper input')) { const v = t.value.replace(/\D/g, '').slice(0, 2); if (v !== t.value) t.value = v; }
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('.stepper input')) { e.preventDefault(); e.target.blur(); }
+});
 
 /* ---------- Toast ---------- */
 let toastTimer;
@@ -92,19 +115,22 @@ function mount(html) {
 
 /* ---------- Pieces ---------- */
 const siteHeader = () => `<header class="site-header">
-  <button class="hdr-btn" type="button" aria-label="Menu (not part of this prototype)">${ICON.menu()}</button>
-  <a class="wordmark" href="hub.html">${esc(COPY.wordmark)}</a>
-  <span class="spacer"></span>
-  <button class="hdr-btn" type="button" aria-label="Search (not part of this prototype)">${ICON.search(22)}</button>
-  <button class="bag-link" type="button" data-act="bag">Bag (${S.bag})</button>
+  <div class="hdr-bar">
+    <button class="hdr-btn" type="button" aria-label="Menu (not part of this prototype)">${ICON.menu()}</button>
+    <a class="wordmark" href="hub.html">${esc(COPY.wordmark)}</a>
+    <span class="spacer"></span>
+    <button class="hdr-btn" type="button" aria-label="Account (not part of this prototype)">${ICON.user()}</button>
+    <a class="hdr-btn" href="hub.html" aria-label="My Lists">${ICON.lists()}</a>
+    <button class="hdr-btn" type="button" data-act="bag" aria-label="Bag, ${S.bag} items">${ICON.bag(S.bag)}</button>
+  </div>
 </header>`;
 
 const sheetHeader = (title, subtitle) => `<div class="sheet-header">
   <div class="titles"><h1>${esc(title)}</h1>${subtitle ? `<div class="subtitle">${esc(subtitle)}</div>` : ''}</div>
-  <button class="close" type="button" data-act="close" aria-label="Close">✕</button>
+  <button class="close" type="button" data-act="close" aria-label="Close">${ICON.close(24)}</button>
 </div>`;
 
-const backLink = () => `<a class="back-link" href="hub.html">${ICON.left()}${esc(COPY.backToLists)}</a>`;
+const backLink = () => `<a class="back-link" href="hub.html">&lt; ${esc(COPY.backToLists)}</a>`;
 
 /* Checkbox: state true | false | 'mixed' */
 const checkbox = (state, attrs, label) => `<button type="button" class="cb-hit" role="checkbox" aria-checked="${state === 'mixed' ? 'mixed' : state ? 'true' : 'false'}" aria-label="${esc(label)}" ${attrs}><span class="cb"></span></button>`;
@@ -112,7 +138,7 @@ const triState = (n, total) => n === 0 ? false : n === total ? true : 'mixed';
 
 const stepper = (qty, key, { disabled, compact } = {}) => `<span class="stepper${compact ? ' sm' : ''}" ${disabled ? 'aria-disabled="true"' : ''}>
   <button type="button" data-act="dec" data-key="${esc(key)}" aria-label="Decrease quantity" ${qty <= 1 ? 'disabled' : ''}>${ICON.minus(16)}</button>
-  <input id="q-${esc(key)}" data-act="qty" data-key="${esc(key)}" value="${qty}" inputmode="numeric" aria-label="Quantity" ${disabled ? 'tabindex="-1"' : ''}>
+  <input id="q-${esc(key)}" data-act="qty" data-key="${esc(key)}" value="${qty}" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="Quantity" ${disabled ? 'tabindex="-1" disabled' : ''}>
   <button type="button" data-act="inc" data-key="${esc(key)}" aria-label="Increase quantity" ${qty >= 99 ? 'disabled' : ''}>${ICON.plus(16)}</button>
 </span>`;
 
@@ -125,22 +151,22 @@ const thumb = (p, size) => {
 };
 const heart = p => {
   const on = isFav(p.sku);
-  return `<button type="button" class="heart" data-act="fav" data-sku="${p.sku}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} Favorites">${on ? '♥' : '♡'}</button>`;
+  return `<button type="button" class="heart" data-act="fav" data-sku="${p.sku}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} Favorites">${on ? ICON.heartOn() : ICON.heart()}</button>`;
 };
 
-/* Item Card/Mobile */
-function itemCard(p, { key, qty, sel, extra, trash = true }) {
+/* HF / Item Card/Mobile: checkbox over the thumbnail, stepper on the left, total + trash + ••• on the right.
+   Also used for Bulk Add and Upload results (menu: false). */
+function itemCard(p, { key, qty, sel, extra, trash = true, menu = true }) {
   return `<article class="card ${p.oos ? 'is-oos' : ''}">
     <div class="top">
-      ${checkbox(sel && !p.oos, `data-act="sel" data-key="${esc(key)}" ${p.oos ? 'disabled' : ''}`, `Select ${p.name}`)}
-      ${thumb(p, 64)}
+      <div class="thumb-wrap">${thumb(p, 80)}${checkbox(sel && !p.oos, `data-act="sel" data-key="${esc(key)}" ${p.oos ? 'disabled' : ''}`, `Select ${p.name}`)}</div>
       <div class="info">
         <span class="brand">${esc(p.brand)}</span>
         <span class="name">${esc(p.name)}</span>
         <span class="detail">SKU ${p.sku} · ${esc(p.meta)}</span>
         <span class="price">${money(p.price)} ea</span>
         ${extra ? `<span class="extra">${esc(extra)}</span>` : ''}
-        ${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span>` : ''}
+        ${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span><button type="button" class="notify" data-act="notify">Notify me when it's back</button>` : ''}
       </div>
       ${heart(p)}
     </div>
@@ -149,29 +175,14 @@ function itemCard(p, { key, qty, sel, extra, trash = true }) {
       <span class="grow"></span>
       <span class="line-total">${money(p.price * qty)}</span>
       ${trash ? `<button type="button" class="trash" data-act="trash" data-key="${esc(key)}" aria-label="Remove ${esc(p.name)}">${ICON.trash()}</button>` : ''}
+      ${menu ? `<button type="button" class="dots" data-act="item-menu" data-key="${esc(key)}" aria-label="More actions for ${esc(p.name)}" aria-haspopup="dialog">${ICON.more()}</button>` : ''}
     </div>
   </article>`;
 }
 
-/* Item Card/Compact (Bulk Add, Upload, open orders) */
-function compactCard(p, { key, qty, sel, detail, trash }) {
-  return `<div class="compact ${p.oos ? 'is-oos' : ''}">
-    ${checkbox(sel && !p.oos, `data-act="sel" data-key="${esc(key)}" ${p.oos ? 'disabled' : ''}`, `Select ${p.name}`)}
-    ${thumb(p, 48)}
-    <div class="info">
-      <span class="brand">${esc(p.brand)}</span>
-      <span class="name">${esc(p.name)}</span>
-      <span class="detail">${esc(detail || `SKU ${p.sku} · ${p.meta}`)}</span>
-      ${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span>` : ''}
-      <div class="row2">
-        ${stepper(qty, key, { disabled: p.oos, compact: true })}
-        <span class="grow"></span>
-        <span class="line-total">${money(p.price * qty)}</span>
-        ${trash ? `<button type="button" class="trash" data-act="trash" data-key="${esc(key)}" aria-label="Remove ${esc(p.name)}">${ICON.trash()}</button>` : ''}
-      </div>
-    </div>
-    ${heart(p)}
-  </div>`;
+/* Results rows (Bulk Add, Upload) and open-order rows use the same hi-fi card */
+function compactCard(p, { key, qty, sel, extra, trash = false }) {
+  return itemCard(p, { key, qty, sel, trash, menu: false, extra });
 }
 
 /* Floating-label input */
@@ -181,15 +192,15 @@ function field({ id, label, placeholder = '', value = '', icon = false, clear = 
     <div class="control">
       ${icon ? ICON.search() : ''}
       <input id="${id}" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" ${attrs}>
-      ${clear && value ? `<button type="button" class="clear" data-act="clear" data-for="${id}" aria-label="Clear">✕</button>` : ''}
+      ${clear && value ? `<button type="button" class="clear" data-act="clear" data-for="${id}" aria-label="Clear">${ICON.close(18)}</button>` : ''}
     </div>
-    ${error && error !== true ? `<div class="field-msg">${esc(error)}</div>` : ''}
+    ${error && error !== true ? `<div class="field-msg">${ICON.alert()}<span>${esc(error)}</span></div>` : ''}
   </div>`;
 }
 
 /* Sort By dropdown */
 const sortSelect = (id, options, value) => `<div class="field select-field">
-  <label class="float" for="${id}">Sort By</label>
+  <label class="float" for="${id}">Sort by</label>
   <div class="control"><select id="${id}" data-act="sort">${options.map(([v, t]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><span class="chev">${ICON.down()}</span></div>
 </div>`;
 
@@ -199,6 +210,6 @@ const filterButton = (href, count) => `<a class="filter-btn" href="${esc(href)}"
 function chipsRow(filters, shown, total) {
   if (!filterCount(filters)) return '';
   const chips = Object.entries(filters).flatMap(([k, vals]) => vals.map(v =>
-    `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">✕</button></span>`)).join('');
+    `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${ICON.close(22)}</button></span>`)).join('');
   return `<div class="chips-row"><span class="count">${shown} of ${total}</span>${chips}<button type="button" class="link-btn" data-act="clear-filters">Clear all</button></div>`;
 }

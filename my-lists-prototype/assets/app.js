@@ -8,6 +8,7 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.dataset.act === 'bag') toast(COPY.bagOutOfScope);
   if (t.dataset.act === 'close') closeSheet();
+  if (t.dataset.act === 'notify') toast("We'll email you when it's back in stock");
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -70,7 +71,7 @@ PAGES.hub = () => {
     mount(`${siteHeader()}
       <main class="content hub">
         <nav class="crumb" aria-label="Breadcrumb"><a href="hub.html">Home</a> / My Lists</nav>
-        <div class="title-row"><h1 class="grow">${esc(COPY.hubTitle)}</h1><button type="button" class="icon-btn" data-act="create" aria-label="Create a new list">${ICON.plus()}</button></div>
+        <div class="title-row"><h1 class="grow">${esc(COPY.hubTitle)}</h1><button type="button" class="icon-btn" data-act="create" aria-label="Create a new list">${ICON.plus(24)}</button></div>
         <p class="sub">${esc(COPY.hubSubtitle)}</p>
         <div class="items">${defaults.map(listCard).join('')}${baCard}${mine.map(listCard).join('')}</div>
       </main>`);
@@ -86,6 +87,16 @@ PAGES.hub = () => {
 /* =========================================================
    M-2, M-3, M-5 list screens and M-13 filtered state
    ========================================================= */
+/* M-20 · a search with no match that looks like a product number offers to add it */
+function noMatch(l, q) {
+  const t = q.trim().toUpperCase().replace(/^USA-/, '');
+  const sku = /^\d{5,6}$/.test(t) && DATA.catalog['USA-' + t] && !l.items.some(i => i.sku === 'USA-' + t) ? 'USA-' + t : null;
+  if (!q.trim() || !sku) return `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`;
+  return `<div class="no-match"><p class="nm-title">No products in ${esc(l.name)} match "${esc(q.trim())}"</p>
+    <p class="nm-text">That looks like a product number. You can add it to this list straight away.</p>
+    <button type="button" class="btn btn-secondary" data-act="add-sku" data-sku="${esc(sku)}">Add ${esc(t)} to ${esc(l.name)}</button></div>`;
+}
+
 PAGES.list = () => {
   const id = params.get('id');
   const l = getList(id);
@@ -120,24 +131,24 @@ PAGES.list = () => {
     const body = !l.items.length
       ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use ••• to Bulk Add items or upload a file.</div>`
       : !rows.length
-        ? `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`
+        ? noMatch(l, st.q)
         : `<div class="items">${shown.map(i => itemCard(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true })).join('')}</div>
            ${rows.length > shown.length ? `<button type="button" class="more-link" data-act="more">Show ${rows.length - shown.length} more items</button>` : ''}`;
     mount(`${siteHeader()}
       <main class="content">
         ${backLink()}
-        <div class="title-row"><h1 class="grow">${esc(l.name)}</h1>${l.isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : ''}
-          <button type="button" class="icon-btn" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.more()}</button></div>
+        <div class="title-row"><h1>${esc(l.name)}</h1>${l.isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : ''}<span class="grow"></span>
+          <button type="button" class="dots" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.more()}</button></div>
         <p class="meta-line">${plural(l.items.length, 'item')} · Updated ${esc(l.updated)}</p>
-        ${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchPlaceholder, value: st.q, icon: true, clear: true, attrs: 'enterkeyhint="search"' })}
+        ${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
         <div class="tools-row">${sortSelect('sort', COPY.listSorts, st.sort)}${filterButton(sheetUrl(withParams(`filter.html?list=${encodeURIComponent(id)}`, { q: st.q, ...filterParams(st.filters) })), fc)}</div>
         ${chipsRow(st.filters, rows.length, l.items.length)}
-        ${l.items.length ? `<div class="toolbar">
+        ${l.items.length && rows.length ? `<div class="toolbar">
           ${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
           <span>Select all (${rows.length})</span><span class="grow"></span><span class="n">${sel.length} selected</span>
           ${sel.length
-            ? `<button type="button" class="icon-btn" data-act="sel-actions" aria-label="Actions for selected items" aria-haspopup="dialog">${ICON.more()}</button>`
-            : `<button type="button" class="icon-btn" disabled aria-label="Actions for selected items">${ICON.more()}</button>`}
+            ? `<button type="button" class="dots" data-act="sel-actions" aria-label="Actions for selected items" aria-haspopup="dialog">${ICON.more()}</button>`
+            : `<button type="button" class="dots" disabled aria-label="Actions for selected items">${ICON.more()}</button>`}
         </div>` : ''}
         ${body}
       </main>
@@ -163,6 +174,11 @@ PAGES.list = () => {
     }
     if (a === 'more') { st.more = true; sync(); rerender(); }
     if (a === 'list-actions') bsOpen('list-actions', { list: l });
+    if (a === 'item-menu') bsOpen('item', { list: l, skus: [t.dataset.key] });
+    if (a === 'add-sku') {
+      const sku = t.dataset.sku; mergeIntoList(l, [{ sku, qty: 1 }]); commit();
+      st.q = ''; sync(); rerender(); toast(`${product(sku).name} added to ${l.name}`);
+    }
     if (a === 'sel-actions') bsOpen('selected', { list: l, skus: selectedRows().map(i => i.sku) });
     if (a === 'clear') { st.q = ''; sync(); rerender(); $('#search').focus(); }
     if (a === 'chip') { st.filters[t.dataset.k] = st.filters[t.dataset.k].filter(v => v !== t.dataset.v); sync(); rerender(); }
@@ -274,7 +290,7 @@ PAGES['buy-again'] = () => {
           </button>
         </div>
         ${open ? `<div class="order-body" id="ob-${o.id}">
-          ${its.map(([sku, q]) => compactCard(product(sku), { key: `${o.id}|${sku}`, qty: orderQty(o.id, sku, q), sel: !!S.ba.orderSel[`${o.id}|${sku}`], detail: `SKU ${sku} · Last ordered ${q}` })).join('')}
+          ${its.map(([sku, q]) => compactCard(product(sku), { key: `${o.id}|${sku}`, qty: orderQty(o.id, sku, q), sel: !!S.ba.orderSel[`${o.id}|${sku}`], extra: `Last ordered ${q}` })).join('')}
           ${items.length > its.length ? `<button type="button" class="more-link" data-act="order-more" data-oid="${o.id}">Show ${items.length - its.length} more items</button>` : ''}
         </div>` : ''}
       </section>`;
@@ -291,7 +307,7 @@ PAGES['buy-again'] = () => {
         ${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
         <span>Select all (${rows.length})</span><span class="grow"></span><span class="n">${Object.values(S.ba.prodSel).filter(Boolean).length} selected</span>
       </div>
-      ${rows.length ? `<div class="items">${shown.map(r => itemCard(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], trash: false, extra: `Last bought ${fmtDay(r.last)} · ${r.times}×` })).join('')}</div>
+      ${rows.length ? `<div class="items">${shown.map(r => itemCard(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], trash: false, menu: false, extra: `Last bought ${fmtDay(r.last)} · ${r.times}×` })).join('')}</div>
       ${rows.length > shown.length ? `<button type="button" class="more-link" data-act="load-more">Load more</button>` : ''}`
       : `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`}`;
   }
@@ -394,12 +410,12 @@ const bsRoot = () => {
 };
 const bsHead = (title, subtitle) => `<div class="grab" aria-hidden="true"></div><div class="bs-head">
   <div class="titles"><h2 id="bs-title">${esc(title)}</h2>${subtitle ? `<div class="subtitle">${esc(subtitle)}</div>` : ''}</div>
-  <button class="close" type="button" data-bs="close" aria-label="Close">✕</button></div>`;
+  <button class="close" type="button" data-bs="close" aria-label="Close">${ICON.close(24)}</button></div>`;
 const bsOpt = (bs, label, { danger = false, chev = false, disabled = false } = {}) =>
   `<button type="button" class="option${danger ? ' danger' : ''}" data-bs="${bs}" ${disabled ? 'disabled' : ''}><span class="grow">${esc(label)}</span>${chev ? ICON.right() : ''}</button>`;
 const bsFoot = (ok, label, { danger = false, disabled = false } = {}) => `<div class="bs-foot">
   <button type="button" class="btn btn-secondary" data-bs="close">Cancel</button>
-  <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-bs="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
+  <button type="button" class="btn btn-primary" data-bs="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
 const nameField = () => `${field({ id: 'bs-name', label: 'List name', placeholder: 'e.g. Color Bar', value: BS.value, error: BS.error, clear: true, attrs: 'maxlength="40" enterkeyhint="done"' })}
   <p class="detail">${esc(NAME_HELP)}</p>`;
 
@@ -409,6 +425,11 @@ function bsHtml() {
     case 'list-actions': return `${bsHead(l.name, l.isDefault ? 'List actions · default list' : 'List actions')}
       <div class="bs-body flush"><div class="options">${bsOpt('bulk', '+ Bulk Add')}${bsOpt('upload', 'Upload a file')}
         ${l.isDefault ? '' : `<div class="sep" role="separator"></div>${bsOpt('rename', 'Rename list')}<div class="sep" role="separator"></div>${bsOpt('delete', 'Delete list', { danger: true })}`}</div></div>`;
+    case 'item': {
+      const p = product(BS.skus[0]);
+      return `${bsHead(p.name, `${p.brand} · in ${l.name}`)}
+      <div class="bs-body flush"><div class="options">${bsOpt('move', 'Move to another list', { chev: true })}${bsOpt('copy', 'Copy to another list', { chev: true })}</div></div>`;
+    }
     case 'selected': return `${bsHead(`${plural(n, 'item')} selected`)}
       <div class="bs-body flush"><div class="options">${bsOpt('move', 'Move selected', { chev: true })}${bsOpt('copy', 'Copy selected', { chev: true })}
         <div class="sep" role="separator"></div>${bsOpt('remove', 'Remove selected', { danger: true })}</div></div>`;
@@ -549,16 +570,16 @@ function resultsHtml(rows, { fromFile } = {}) {
       ${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
       <span>Select all</span><span class="n">${fromFile ? '· ' : ''}${count}${errs.length ? ` · ${errs.length} need attention` : ''}</span>
     </div>
-    ${errs.length ? `<div class="attn-summary" role="alert">${errs.length === 1 ? '1 entry needs attention. Update or remove it to add it.' : `${errs.length} entries need attention. Update or remove them to add them.`}</div>` : ''}
+    ${errs.length ? `<div class="attn-summary" role="alert">${errs.length === 1 ? `1 ${fromFile ? 'row needs' : 'entry needs'} attention.` : `${errs.length} ${fromFile ? 'rows' : 'entries'} need attention.`}</div>` : ''}
     ${errs.map(r => `<div class="err-row">
       <div class="line">
         ${checkbox(false, 'disabled', `Select ${r.raw}`)}
         ${field({ id: `fix-${r.key}`, label: r.row ? `Row ${r.row} · SKU / UPC` : 'SKU / UPC', value: r.raw, error: true, attrs: `data-fix="${esc(r.key)}" enterkeyhint="done"` })}
         <button type="button" class="trash" data-act="trash" data-key="${esc(r.key)}" aria-label="Remove ${esc(r.raw)}">${ICON.trash()}</button>
       </div>
-      <div class="line">${stepper(r.qty, r.key, { compact: true })}<span class="msg">${esc(r.error)}</span></div>
+      <div class="msg">${ICON.alert()}<span>${esc(r.error)}</span></div>
     </div>`).join('')}
-    <div class="results">${items.map(r => compactCard(product(r.sku), { key: r.key, qty: r.qty, sel: r.sel, detail: `${r.row ? `Row ${r.row} · ` : ''}SKU ${r.sku} · ${product(r.sku).meta}`, trash: true })).join('')}</div>`;
+    <div class="results">${items.map(r => compactCard(product(r.sku), { key: r.key, qty: r.qty, sel: r.sel, extra: r.row ? `Row ${r.row}` : '', trash: true })).join('')}</div>`;
 }
 function resultsFooter(list, rows) {
   const sel = rows.filter(r => !r.error && r.sel && !product(r.sku).oos);
@@ -714,7 +735,7 @@ PAGES.filter = () => {
   const count = () => pool.filter(s => matches(product(s), q) && passesFilters(product(s), filters)).length;
 
   window.rerender = () => {
-    const chips = Object.entries(filters).flatMap(([k, vals]) => vals.map(v => `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">✕</button></span>`)).join('');
+    const chips = Object.entries(filters).flatMap(([k, vals]) => vals.map(v => `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${ICON.close(22)}</button></span>`)).join('');
     mount(sheet(sheetHeader('Filter', isBA ? COPY.buyAgainTitle : l.name),
       `<section class="sel-filters" aria-label="Selected Filters">
          <div class="head"><span>Selected Filters</span>${filterCount(filters) ? `<button type="button" class="link-btn" data-act="clear-all">Clear all</button>` : ''}</div>

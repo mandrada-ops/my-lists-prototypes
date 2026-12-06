@@ -47,6 +47,23 @@ function resetState() {
 let S = loadState();
 const commit = () => saveState(S);
 
+/* Nothing starts selected: a fresh visit or reload clears every checkbox (list items, Buy Again
+   orders and products). Selections only survive coming back from a full-screen sheet
+   (Filter, Bulk Add, Upload), so picking items and then filtering still works. */
+const KEEP_SEL_KEY = 'mylists-proto-keep-sel';
+function keepSelectionOnNextLoad() { try { sessionStorage.setItem(KEEP_SEL_KEY, '1'); } catch (e) {} }
+(function clearSelectionsOnArrival() {
+  let keep = false;
+  try { keep = sessionStorage.getItem(KEEP_SEL_KEY) === '1'; sessionStorage.removeItem(KEEP_SEL_KEY); } catch (e) {}
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  const onSheetPage = ['filter', 'bulk-add', 'upload'].includes(document.body && document.body.dataset.page);
+  if (onSheetPage) { if (keep) keepSelectionOnNextLoad(); return; } // sheets never clear what the page underneath picked
+  if (keep || (nav && nav.type === 'back_forward')) return;
+  S.lists.forEach(l => l.items.forEach(i => { i.sel = false; }));
+  S.ba.orderSel = {}; S.ba.prodSel = {};
+  commit();
+})();
+
 /* One-time cross-page toast */
 function setFlash(flash) { try { sessionStorage.setItem(FLASH_KEY, JSON.stringify(flash)); } catch (e) { window.__flash = flash; } }
 function takeFlash() {
