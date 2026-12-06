@@ -195,6 +195,7 @@ h1 { font-family: var(--heading); font-size: 36px; font-weight: 700; margin: 0; 
 .toolbar .n { color: var(--text-3); font-weight: 400; font-size: 16px; margin-left: auto; }
 .rows { display: flex; flex-direction: column; gap: 12px; }
 .row { border: 1px solid var(--card-border); border-radius: var(--r-card); padding: 16px 20px 16px 16px; min-height: 108px; display: flex; align-items: center; gap: 24px; background: var(--white); }
+.row:has(> .cb-hit[aria-checked="true"]) { border-color: var(--ink); }
 .row > .cb-hit { margin: -8px -4px -8px -8px; }
 .row .info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .brand { font-size: 12px; line-height: 14px; text-transform: uppercase; color: var(--text-2); }
@@ -220,6 +221,7 @@ table.items-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .items-table td { border-top: 1px solid var(--divider); height: 64px; padding: 8px; vertical-align: middle; }
 .items-table td.c-cb, .items-table th.c-cb { width: 46px; padding-left: 14px; }
 .items-table td.c-name { font-size: 14px; font-weight: 500; }
+.items-table tr:has([aria-checked="true"]) { outline: 1px solid var(--ink); outline-offset: -1px; }
 table.items-table { font-size: 14px; }
 .items-table td.c-name .oos-line { display: block; font-weight: 400; }
 .items-table td.c-total { font-weight: 700; font-size: 16px; }

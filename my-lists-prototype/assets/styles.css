@@ -166,6 +166,7 @@ h1 { margin: 0; font-family: var(--heading); font-weight: 700; font-size: 32px; 
 /* HF / Item Card/Mobile */
 .items { display: flex; flex-direction: column; gap: 16px; }
 .card { border: 1px solid var(--card-border); border-radius: var(--r-card); padding: 12px; display: flex; flex-direction: column; gap: 12px; background: var(--white); }
+.card:has(.cb-hit[aria-checked="true"]) { border-color: var(--ink); }
 .card .top { display: flex; gap: 12px; align-items: flex-start; }
 .thumb-wrap { position: relative; flex: none; }
 .thumb-wrap .cb-hit { position: absolute; left: -5px; top: -5px; margin: 0; }
