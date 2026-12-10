@@ -385,3 +385,13 @@ html.bs-open { overflow: hidden; } /* on html only, so the sticky header keeps s
 .req .btn { margin-top: 8px; }
 .drop .link-btn { margin-top: 4px; font-size: 12px; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .drop:has(.link-btn) { background: var(--fill); }
+
+/* Quick Order icon (inline SVG) */
+.ico-quick { display: inline-block; flex: none; }
+
+/* Filter Pill (Figma 335:45367): white, light border, fully rounded, 16px close icon; Clear All is a Body 1 text link */
+.chip.pill { height: 32px; background: var(--white); border: 1px solid var(--divider); border-radius: 80px; padding: 0 8px 0 12px; gap: 4px; font-size: 14px; line-height: 16px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.chip.pill .x { width: 16px; height: 16px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.chip.pill .x .pill-x { display: block; width: 16px; height: 16px; }
+.chips-row:has(.pill) { gap: 8px; }
+.clear-all { height: 32px; padding: 4px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }

@@ -745,10 +745,10 @@ PAGES.filter = () => {
   const count = () => pool.filter(s => matches(product(s), q) && passesFilters(product(s), filters)).length;
 
   window.rerender = () => {
-    const chips = Object.entries(filters).flatMap(([k, vals]) => vals.map(v => `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${ICON.close(22)}</button></span>`)).join('');
+    const chips = Object.entries(filters).flatMap(([k, vals]) => vals.map(v => `<span class="chip pill">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${pillX()}</button></span>`)).join('');
     mount(sheet(sheetHeader('Filter', isBA ? COPY.buyAgainTitle : l.name),
       `<section class="sel-filters" aria-label="Selected Filters">
-         <div class="head"><span>Selected Filters</span>${filterCount(filters) ? `<button type="button" class="link-btn" data-act="clear-all">Clear all</button>` : ''}</div>
+         <div class="head"><span>Selected Filters</span>${filterCount(filters) ? `<button type="button" class="clear-all" data-act="clear-all">Clear All</button>` : ''}</div>
          ${chips ? `<div class="chips-row">${chips}</div>` : `<span class="detail">No filters selected yet.</span>`}
        </section>
        <div>${groups.map(g => {
@@ -765,7 +765,7 @@ PAGES.filter = () => {
            </div>` : ''}
          </div>`;
        }).join('')}</div>`,
-      `<button type="button" class="btn btn-secondary" data-act="clear-all">Clear all</button><button type="button" class="btn btn-primary" data-act="show">Show ${count()} items</button>`, 'split'));
+      `<button type="button" class="btn btn-secondary" data-act="clear-all">Clear All</button><button type="button" class="btn btn-primary" data-act="show">Show ${count()} Items</button>`, 'split'));
   };
   rerender();
   app().oninput = e => { if (e.target.id === 'brand-q') { brandQ = e.target.value; rerender(); } };

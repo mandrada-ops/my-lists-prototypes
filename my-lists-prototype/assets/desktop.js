@@ -21,7 +21,7 @@ function shell(main, { bar = '', overlay = '', mobileHref = 'hub.html' } = {}) {
       <span class="d-loc">${truck}<span><small>Ship To:</small><button type="button" data-act="oos">450 Market St</button></span></span>
       <nav aria-label="Account">
         <span class="acct-anchor"><button type="button" data-act="account" aria-haspopup="menu" aria-expanded="false">${ICON.user(28)}<span>Hi, <b>${esc(COPY.userName)}!</b></span></button>${accountMenu('desktop.html', 'desktop-buy-again.html')}</span>
-        <a href="${dListUrl('quick-order')}">${ICON.lists(28)}<span>Quick Order</span></a>
+        <a href="${dListUrl('quick-order')}">${ICON.quickOrder(28)}<span>Quick Order</span></a>
         <button type="button" data-act="bag">${ICON.bag(S.bag, 28)}<span>Cart</span></button>
       </nav>
     </div></header>
@@ -111,8 +111,8 @@ const filterParamsD = f => Object.fromEntries(COPY.filterGroups.map(([k]) => [k,
 function chipsD(filters) {
   if (!filterCount(filters)) return '';
   return `<div class="chips-row">${Object.entries(filters).flatMap(([k, vals]) => vals.map(v =>
-    `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${ICON.close(20)}</button></span>`)).join('')}
-    <button type="button" class="link-btn" data-act="clear-filters">Clear all</button></div>`;
+    `<span class="chip pill">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="chip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${pillX()}</button></span>`)).join('')}
+    <button type="button" class="clear-all" data-act="clear-filters">Clear All</button></div>`;
 }
 const swatchTone = { Blonde: '#E6E0D2', Brown: '#4A3B30', Black: '#111', Red: '#9C3B2E' };
 const variant = p => p.color && /·/.test(p.meta) ? `<span class="swatch"><i style="background:${swatchTone[p.color] || '#CCC'}"></i>Shade ${esc(p.meta.split('·')[0].trim())}</span>`
@@ -186,11 +186,11 @@ function filterPanel(pool, q) {
   const f = ui.draft;
   const groups = COPY.filterGroups.map(([key, label]) => ({ key, label, options: facetOptions(pool, key) })).filter(g => g.options.length);
   const n = pool.filter(s => matches(product(s), q) && passesFilters(product(s), f)).length;
-  const chips = Object.entries(f).flatMap(([k, vals]) => vals.map(v => `<span class="chip">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="fchip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${ICON.close(20)}</button></span>`)).join('');
+  const chips = Object.entries(f).flatMap(([k, vals]) => vals.map(v => `<span class="chip pill">${esc(filterLabel(k, v))}<button type="button" class="x" data-act="fchip" data-k="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(filterLabel(k, v))}">${pillX()}</button></span>`)).join('');
   return panel('narrow filter', `${panelHead('Filter')}
     <div class="panel-body">
       <section class="sel-filters" aria-label="Selected Filters">
-        <div class="head"><span>Selected Filters</span>${filterCount(f) ? `<button type="button" class="link-btn" data-act="fclear">Clear all</button>` : ''}</div>
+        <div class="head"><span>Selected Filters</span>${filterCount(f) ? `<button type="button" class="clear-all" data-act="fclear">Clear All</button>` : ''}</div>
         ${chips ? `<div class="chips-row">${chips}</div>` : '<span class="detail">No filters selected yet.</span>'}
       </section>
       ${groups.map(g => {
@@ -205,7 +205,7 @@ function filterPanel(pool, q) {
         </div>`;
       }).join('')}
     </div>
-    <div class="panel-foot"><button type="button" class="btn btn-secondary" data-act="fclear">Clear all</button><button type="button" class="btn btn-primary" data-act="fshow">Show ${n} items</button></div>`);
+    <div class="panel-foot"><button type="button" class="btn btn-secondary" data-act="fclear">Clear All</button><button type="button" class="btn btn-primary" data-act="fshow">Show ${n} Items</button></div>`);
 }
 /* Returns true when it handled the click. apply(filters) is called on "Show N items". */
 function filterClick(t, apply) {
