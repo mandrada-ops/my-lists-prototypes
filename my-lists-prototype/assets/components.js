@@ -24,6 +24,10 @@ const ICON = {
   heart: (s = 24) => svg('<path d="M12 20.5s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 6.1-8 11-8 11z"/>', s, 'stroke-width="1.6"'),
   heartOn: (s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 6.1-8 11-8 11z"/></svg>`,
   /* Black Label ••• is the vertical ellipsis */
+  bolt: (s = 24) => svg('<path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/>', s, 'stroke-width="1.6"'),
+  bagLine: (s = 24) => svg('<path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8M4.5 8h15l-1 13.5h-13z"/>', s, 'stroke-width="1.75"'),
+  upload: (s = 20) => svg('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v5.5h16V14"/>', s, 'stroke-width="1.6"'),
+  pencil: (s = 20) => svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', s, 'stroke-width="1.6"'),
   more: (s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`
 };
 
@@ -95,6 +99,7 @@ function runAction(a) {
     if (l) { l.items = a.items; commit(); }
     if (window.rerender) window.rerender();
   }
+  if (a.type === 'undoBaHide') { S.ba.hidden = a.hidden; commit(); location.reload(); }
   if (a.type === 'undoBag') { S.bag = a.bag; commit(); if (window.rerender) window.rerender(); }
 }
 const viewBag = { label: 'View Bag', type: 'viewBag' };
@@ -119,11 +124,39 @@ const siteHeader = () => `<header class="site-header">
     <button class="hdr-btn" type="button" aria-label="Menu (not part of this prototype)">${ICON.menu()}</button>
     <a class="wordmark" href="hub.html">${esc(COPY.wordmark)}</a>
     <span class="spacer"></span>
-    <button class="hdr-btn" type="button" aria-label="Account (not part of this prototype)">${ICON.user()}</button>
-    <a class="hdr-btn" href="hub.html" aria-label="My Lists">${ICON.lists()}</a>
+    <span class="acct-anchor"><button class="hdr-btn" type="button" data-act="account" aria-haspopup="menu" aria-expanded="false" aria-label="Account, Hi ${esc(COPY.userName)}">${ICON.user()}</button>${accountMenu('hub.html', 'buy-again.html')}</span>
+    <a class="hdr-btn" href="list.html?id=quick-order" aria-label="Quick Order">${ICON.lists()}</a>
     <button class="hdr-btn" type="button" data-act="bag" aria-label="Bag, ${S.bag} items">${ICON.bag(S.bag)}</button>
   </div>
 </header>`;
+
+/* Account dropdown (Figma "Open menu / Account (Hi, Jenny!)"). My Lists is the hub for all lists. */
+const accountMenu = (listsHref, ordersHref) => `<div class="acct-menu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="acct-oos">My Account</button>
+  <a role="menuitem" href="${ordersHref}">${esc(COPY.orderHistory)}</a>
+  <a role="menuitem" class="on" href="${listsHref}" aria-current="page">My Lists</a>
+  <button type="button" role="menuitem" data-act="acct-oos">Sign Out</button>
+</div>`;
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act="account"]');
+  document.querySelectorAll('.acct-menu').forEach(m => {
+    const mine = btn && m.parentElement.contains(btn);
+    m.hidden = mine ? !m.hidden : true;
+    const b = m.parentElement.querySelector('[data-act="account"]'); if (b) b.setAttribute('aria-expanded', String(!m.hidden));
+  });
+  if (e.target.closest('[data-act="acct-oos"]')) toast('Not part of this prototype');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.acct-menu').forEach(m => { m.hidden = true; }); });
+
+/* Icon in front of the default lists' names (Quick Order, Favorites, Buy Again) */
+const listIcon = (id, s = 24) => id === 'quick-order' ? ICON.bolt(s) : id === 'favorites' ? ICON.heart(s) : id === 'buy-again' ? ICON.bagLine(s) : '';
+
+/* Load More (Figma component): "Showing 5 of 12 Items", progress line, LOAD N MORE */
+const loadMore = (shown, total, noun, act, step) => shown >= total ? '' : `<div class="load-more">
+  <p>Showing ${shown} of ${total} ${esc(noun)}</p>
+  <div class="lm-track" aria-hidden="true"><i style="width:${Math.round(shown / total * 100)}%"></i></div>
+  <button type="button" class="btn btn-secondary lm-btn" data-act="${act}">Load ${Math.min(step || total - shown, total - shown)} more</button>
+</div>`;
 
 const sheetHeader = (title, subtitle) => `<div class="sheet-header">
   <div class="titles"><h1>${esc(title)}</h1>${subtitle ? `<div class="subtitle">${esc(subtitle)}</div>` : ''}</div>
@@ -154,9 +187,9 @@ const heart = p => {
   return `<button type="button" class="heart" data-act="fav" data-sku="${p.sku}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} Favorites">${on ? ICON.heartOn() : ICON.heart()}</button>`;
 };
 
-/* HF / Item Card/Mobile: checkbox over the thumbnail, stepper on the left, total + trash + ••• on the right.
-   Also used for Bulk Add and Upload results (menu: false). */
-function itemCard(p, { key, qty, sel, extra, trash = true, menu = true }) {
+/* HF / Item Card/Mobile: checkbox over the thumbnail, heart top right, stepper on the left, total + trash on the right.
+   Also used for Add Products and Upload results. */
+function itemCard(p, { key, qty, sel, extra, trash = true }) {
   return `<article class="card ${p.oos ? 'is-oos' : ''}">
     <div class="top">
       <div class="thumb-wrap">${thumb(p, 80)}${checkbox(sel && !p.oos, `data-act="sel" data-key="${esc(key)}" ${p.oos ? 'disabled' : ''}`, `Select ${p.name}`)}</div>
@@ -166,7 +199,7 @@ function itemCard(p, { key, qty, sel, extra, trash = true, menu = true }) {
         <span class="detail">SKU ${p.sku} · ${esc(p.meta)}</span>
         <span class="price">${money(p.price)} ea</span>
         ${extra ? `<span class="extra">${esc(extra)}</span>` : ''}
-        ${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span><button type="button" class="notify" data-act="notify">Notify me when it's back</button>` : ''}
+        ${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span><button type="button" class="notify" data-act="notify">Notify Me When It's Back</button>` : ''}
       </div>
       ${heart(p)}
     </div>
@@ -175,14 +208,13 @@ function itemCard(p, { key, qty, sel, extra, trash = true, menu = true }) {
       <span class="grow"></span>
       <span class="line-total">${money(p.price * qty)}</span>
       ${trash ? `<button type="button" class="trash" data-act="trash" data-key="${esc(key)}" aria-label="Remove ${esc(p.name)}">${ICON.trash()}</button>` : ''}
-      ${menu ? `<button type="button" class="dots" data-act="item-menu" data-key="${esc(key)}" aria-label="More actions for ${esc(p.name)}" aria-haspopup="dialog">${ICON.more()}</button>` : ''}
     </div>
   </article>`;
 }
 
 /* Results rows (Bulk Add, Upload) and open-order rows use the same hi-fi card */
 function compactCard(p, { key, qty, sel, extra, trash = false }) {
-  return itemCard(p, { key, qty, sel, trash, menu: false, extra });
+  return itemCard(p, { key, qty, sel, trash, extra });
 }
 
 /* Floating-label input */

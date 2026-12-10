@@ -50,12 +50,12 @@ const pageFile = () => location.pathname.split('/').pop();
    M-1 · My Lists hub
    ========================================================= */
 PAGES.hub = () => {
-  const card = ({ href, name, isDefault, meta, skus }) => {
+  const card = ({ id, href, name, meta, skus }) => {
     const shown = skus.slice(0, 4).map(s => thumb(product(s), 36)).join('');
     const more = skus.length > 4 ? `<span class="thumb thumb-36 thumb-more">+${skus.length - 4}</span>` : '';
-    return `<a class="list-card${isDefault ? ' is-default' : ''}" href="${href}">
+    return `<a class="list-card" href="${href}">
       <div class="body">
-        <div class="head"><b>${esc(name)}</b>${isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : ''}</div>
+        <div class="head">${listIcon(id)}<b>${esc(name)}</b></div>
         <div class="lmeta">${esc(meta)}</div>
         <div class="thumbs">${shown || '<span class="detail">No items yet</span>'}${more}</div>
       </div>
@@ -65,9 +65,9 @@ PAGES.hub = () => {
   window.rerender = () => {
     const defaults = S.lists.filter(l => l.isDefault);
     const mine = S.lists.filter(l => !l.isDefault);
-    const listCard = l => card({ href: `list.html?id=${encodeURIComponent(l.id)}`, name: l.name, isDefault: l.isDefault, meta: `${plural(l.items.length, 'item')} · Updated ${l.updated}`, skus: [...l.items].sort((a, b) => b.added - a.added).map(i => i.sku) });
-    const ba = buyAgainProducts().sort((a, b) => b.last.localeCompare(a.last));
-    const baCard = card({ href: 'buy-again.html', name: COPY.buyAgainTitle, isDefault: true, meta: COPY.buyAgainHubMeta, skus: ba.map(r => r.sku) });
+    const listCard = l => card({ id: l.id, href: `list.html?id=${encodeURIComponent(l.id)}`, name: l.name, meta: `${plural(l.items.length, 'item')} · Updated ${l.updated}`, skus: [...l.items].sort((a, b) => b.added - a.added).map(i => i.sku) });
+    const ba = buyAgainProducts().filter(r => !S.ba.hidden[r.sku]).sort((a, b) => b.last.localeCompare(a.last));
+    const baCard = card({ id: 'buy-again', href: 'buy-again.html', name: COPY.buyAgainTitle, meta: `${plural(ba.length, 'item')} · Last order ${fmtDay(DATA.orders.map(o => o.date).sort().pop())}`, skus: ba.map(r => r.sku) });
     mount(`${siteHeader()}
       <main class="content hub">
         <nav class="crumb" aria-label="Breadcrumb"><a href="hub.html">Home</a> / My Lists</nav>
@@ -129,15 +129,15 @@ PAGES.list = () => {
     const shown = st.more ? rows : rows.slice(0, limit);
     const fc = filterCount(st.filters);
     const body = !l.items.length
-      ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use ••• to Bulk Add items or upload a file.</div>`
+      ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use ••• to add products or upload a CSV file.</div>`
       : !rows.length
         ? noMatch(l, st.q)
         : `<div class="items">${shown.map(i => itemCard(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true })).join('')}</div>
-           ${rows.length > shown.length ? `<button type="button" class="more-link" data-act="more">Show ${rows.length - shown.length} more items</button>` : ''}`;
+           ${loadMore(shown.length, rows.length, 'Items', 'more')}`;
     mount(`${siteHeader()}
       <main class="content">
         ${backLink()}
-        <div class="title-row"><h1>${esc(l.name)}</h1>${l.isDefault ? `<span class="tag">${esc(COPY.defaultTag)}</span>` : ''}<span class="grow"></span>
+        <div class="title-row">${listIcon(l.id, 32)}<h1>${esc(l.name)}</h1><span class="grow"></span>
           <button type="button" class="dots" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.more()}</button></div>
         <p class="meta-line">${plural(l.items.length, 'item')} · Updated ${esc(l.updated)}</p>
         ${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
@@ -145,10 +145,8 @@ PAGES.list = () => {
         ${chipsRow(st.filters, rows.length, l.items.length)}
         ${l.items.length && rows.length ? `<div class="toolbar">
           ${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
-          <span>Select all (${rows.length})</span><span class="grow"></span><span class="n">${sel.length} selected</span>
-          ${sel.length
-            ? `<button type="button" class="dots" data-act="sel-actions" aria-label="Actions for selected items" aria-haspopup="dialog">${ICON.more()}</button>`
-            : `<button type="button" class="dots" disabled aria-label="Actions for selected items">${ICON.more()}</button>`}
+          <span>Select All (${rows.length})</span><span class="grow"></span><span class="n">${sel.length} selected</span>
+          <button type="button" class="trash" data-act="remove-sel" aria-label="Remove selected items" ${sel.length ? '' : 'disabled'}>${ICON.trash()}</button>
         </div>` : ''}
         ${body}
       </main>
@@ -174,12 +172,16 @@ PAGES.list = () => {
     }
     if (a === 'more') { st.more = true; sync(); rerender(); }
     if (a === 'list-actions') bsOpen('list-actions', { list: l });
-    if (a === 'item-menu') bsOpen('item', { list: l, skus: [t.dataset.key] });
     if (a === 'add-sku') {
       const sku = t.dataset.sku; mergeIntoList(l, [{ sku, qty: 1 }]); commit();
       st.q = ''; sync(); rerender(); toast(`${product(sku).name} added to ${l.name}`);
     }
-    if (a === 'sel-actions') bsOpen('selected', { list: l, skus: selectedRows().map(i => i.sku) });
+    if (a === 'remove-sel') {
+      const undo = undoList(l), skus = selectedRows().map(i => i.sku);
+      if (!skus.length) return;
+      l.items = l.items.filter(i => !skus.includes(i.sku)); commit(); rerender();
+      toast(skus.length === 1 ? 'Item removed' : `${skus.length} items removed`, undo);
+    }
     if (a === 'clear') { st.q = ''; sync(); rerender(); $('#search').focus(); }
     if (a === 'chip') { st.filters[t.dataset.k] = st.filters[t.dataset.k].filter(v => v !== t.dataset.v); sync(); rerender(); }
     if (a === 'clear-filters') { st.filters = readFilters(new URLSearchParams()); sync(); rerender(); }
@@ -195,14 +197,11 @@ PAGES.list = () => {
     if (qtyChange(e, model)) return;
     if (e.target.id === 'sort') { st.sort = e.target.value; sync(); rerender(); }
   };
-  /* Deep link: list.html?id=...&sheet=list-actions|selected|move|copy|rename|delete */
+  /* Deep link: list.html?id=...&sheet=list-actions|rename|delete */
   const sk = params.get('sheet');
   if (sk) {
-    const skus = (params.get('skus') || '').split(',').filter(s => l.items.some(i => i.sku === s));
-    const pickedSkus = skus.length ? skus : selectedRows().map(i => i.sku);
     if (sk === 'list-actions') bsOpen('list-actions', { list: l });
     else if (!l.isDefault && (sk === 'rename' || sk === 'delete')) bsOpen(sk, { list: l, value: l.name });
-    else if (['selected', 'move', 'copy'].includes(sk) && pickedSkus.length) bsOpen(sk, { list: l, skus: pickedSkus });
   }
 };
 
@@ -230,7 +229,7 @@ PAGES['buy-again'] = () => {
   sync();
   document.title = view === 'orders' ? 'Buy Again · Past orders · My Lists' : 'Buy Again · Products · My Lists';
 
-  const prodRows = buyAgainProducts();
+  const prodRows = buyAgainProducts().filter(r => !S.ba.hidden[r.sku]);
   const pQty = r => S.ba.prodQty[r.sku] || r.lastQty;
 
   /* Orders: an order shows when its number or any of its items match the search */
@@ -291,11 +290,11 @@ PAGES['buy-again'] = () => {
         </div>
         ${open ? `<div class="order-body" id="ob-${o.id}">
           ${its.map(([sku, q]) => compactCard(product(sku), { key: `${o.id}|${sku}`, qty: orderQty(o.id, sku, q), sel: !!S.ba.orderSel[`${o.id}|${sku}`], extra: `Last ordered ${q}` })).join('')}
-          ${items.length > its.length ? `<button type="button" class="more-link" data-act="order-more" data-oid="${o.id}">Show ${items.length - its.length} more items</button>` : ''}
+          ${items.length > its.length ? `<button type="button" class="more-link" data-act="order-more" data-oid="${o.id}">Show ${items.length - its.length} More Items</button>` : ''}
         </div>` : ''}
       </section>`;
     }).join('');
-    return `<div class="items">${out}</div>${all.length > shown.length ? `<button type="button" class="more-link" data-act="load-more">Load more</button>` : ''}`;
+    return `<div class="items">${out}</div>${loadMore(shown.length, all.length, 'Orders', 'load-more', DATA.pageSize.orders)}`;
   }
 
   function productsHtml() {
@@ -305,10 +304,11 @@ PAGES['buy-again'] = () => {
     const nSel = selectable.filter(r => S.ba.prodSel[r.sku]).length;
     return `<div class="toolbar">
         ${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
-        <span>Select all (${rows.length})</span><span class="grow"></span><span class="n">${Object.values(S.ba.prodSel).filter(Boolean).length} selected</span>
+        <span>Select All (${rows.length})</span><span class="grow"></span><span class="n">${selectedProductRows().length} selected</span>
+        <button type="button" class="trash" data-act="remove-sel" aria-label="Remove selected from Buy Again" ${selectedProductRows().length ? '' : 'disabled'}>${ICON.trash()}</button>
       </div>
-      ${rows.length ? `<div class="items">${shown.map(r => itemCard(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], trash: false, menu: false, extra: `Last bought ${fmtDay(r.last)} · ${r.times}×` })).join('')}</div>
-      ${rows.length > shown.length ? `<button type="button" class="more-link" data-act="load-more">Load more</button>` : ''}`
+      ${rows.length ? `<div class="items">${shown.map(r => itemCard(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], trash: true, extra: `Last bought ${fmtDay(r.last)} · ${r.times}×` })).join('')}</div>
+      ${loadMore(shown.length, rows.length, 'Products', 'load-more', DATA.pageSize.products)}`
       : `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`}`;
   }
 
@@ -319,13 +319,13 @@ PAGES['buy-again'] = () => {
     mount(`${siteHeader()}
       <main class="content">
         ${backLink()}
-        <div class="title-row"><h1 class="grow">${esc(COPY.buyAgainTitle)}</h1><span class="tag">${esc(COPY.defaultTag)}</span></div>
+        <div class="title-row">${listIcon('buy-again', 32)}<h1 class="grow">${esc(COPY.buyAgainTitle)}</h1></div>
         <p class="sub">${esc(view === 'orders' ? COPY.ordersSubtitle : COPY.productsSubtitle)}</p>
         <div class="segmented" role="group" aria-label="Buy Again view">
-          <button type="button" data-act="view" data-view="orders" aria-pressed="${view === 'orders'}">Past orders</button>
+          <button type="button" data-act="view" data-view="orders" aria-pressed="${view === 'orders'}">${esc(COPY.orderHistory)}</button>
           <button type="button" data-act="view" data-view="products" aria-pressed="${view === 'products'}">Products</button>
         </div>
-        ${field({ id: 'search', label: view === 'orders' ? COPY.ordersSearchLabel : COPY.productsSearchLabel, placeholder: view === 'orders' ? COPY.ordersSearchPlaceholder : COPY.productsSearchPlaceholder, value: st.q, icon: true, clear: true, attrs: 'enterkeyhint="search"' })}
+        ${field({ id: 'search', label: view === 'orders' ? COPY.ordersSearchLabel : COPY.productsSearchLabel, placeholder: view === 'orders' ? COPY.ordersSearchPlaceholder : COPY.productsSearchPlaceholder, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
         <div class="tools-row">${sortSelect('sort', view === 'orders' ? COPY.orderSorts : COPY.productSorts, st.sort)}${filterButton(sheetUrl(withParams(`filter.html?list=buy-again&view=${view}`, { q: view === 'products' ? st.q : null, ...filterParams(st.filters) })), filterCount(st.filters))}</div>
         ${view === 'products' ? chipsRow(st.filters, pool, prodRows.length) : chipsRow(st.filters, visibleOrders().length, DATA.orders.length).replace(/(\d+) of (\d+)/, '$1 of $2 orders')}
         ${view === 'orders' ? ordersHtml() : productsHtml()}
@@ -344,8 +344,18 @@ PAGES['buy-again'] = () => {
     qty: k => S.ba.prodQty[k] || prodRows.find(r => r.sku === k).lastQty,
     setQty: (k, n) => { S.ba.prodQty[k] = n; commit(); rerender(); },
     toggle: k => { S.ba.prodSel[k] = !S.ba.prodSel[k]; commit(); rerender(); },
-    remove: () => {}
+    remove: k => hideFromBuyAgain([k])
   };
+  /* Trash in Buy Again hides products from this view (with Undo); past orders are untouched */
+  function hideFromBuyAgain(skus) {
+    if (!skus.length) return;
+    const before = { ...S.ba.hidden };
+    skus.forEach(k => { S.ba.hidden[k] = true; S.ba.prodSel[k] = false; }); commit();
+    const n = skus.length;
+    toast(n === 1 ? 'Removed from Buy Again' : `${n} products removed from Buy Again`, { label: 'Undo', type: 'undoBaHide', hidden: before });
+    prodRows.splice(0, prodRows.length, ...buyAgainProducts().filter(r => !S.ba.hidden[r.sku]));
+    rerender();
+  }
 
   app().onclick = e => {
     const t = e.target.closest('[data-act]');
@@ -368,6 +378,7 @@ PAGES['buy-again'] = () => {
       commit(); rerender();
     }
     if (a === 'load-more') { st.pages++; sync(); rerender(); }
+    if (a === 'remove-sel') hideFromBuyAgain(selectedProductRows().map(r => r.sku));
     if (a === 'clear') { st.q = ''; sync(); rerender(); $('#search').focus(); }
     if (a === 'chip') { st.filters[t.dataset.k] = st.filters[t.dataset.k].filter(v => v !== t.dataset.v); sync(); rerender(); }
     if (a === 'clear-filters') { st.filters = readFilters(new URLSearchParams()); sync(); rerender(); }
@@ -411,8 +422,8 @@ const bsRoot = () => {
 const bsHead = (title, subtitle) => `<div class="grab" aria-hidden="true"></div><div class="bs-head">
   <div class="titles"><h2 id="bs-title">${esc(title)}</h2>${subtitle ? `<div class="subtitle">${esc(subtitle)}</div>` : ''}</div>
   <button class="close" type="button" data-bs="close" aria-label="Close">${ICON.close(24)}</button></div>`;
-const bsOpt = (bs, label, { danger = false, chev = false, disabled = false } = {}) =>
-  `<button type="button" class="option${danger ? ' danger' : ''}" data-bs="${bs}" ${disabled ? 'disabled' : ''}><span class="grow">${esc(label)}</span>${chev ? ICON.right() : ''}</button>`;
+const bsOpt = (bs, label, { danger = false, chev = false, disabled = false, icon = '' } = {}) =>
+  `<button type="button" class="option${danger ? ' danger' : ''}" data-bs="${bs}" ${disabled ? 'disabled' : ''}>${icon}<span class="grow">${esc(label)}</span>${chev ? ICON.right() : ''}</button>`;
 const bsFoot = (ok, label, { danger = false, disabled = false } = {}) => `<div class="bs-foot">
   <button type="button" class="btn btn-secondary" data-bs="close">Cancel</button>
   <button type="button" class="btn btn-primary" data-bs="${ok}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
@@ -423,8 +434,8 @@ function bsHtml() {
   const l = BS.list, n = BS.skus.length;
   switch (BS.kind) {
     case 'list-actions': return `${bsHead(l.name, l.isDefault ? 'List actions · default list' : 'List actions')}
-      <div class="bs-body flush"><div class="options">${bsOpt('bulk', '+ Bulk Add')}${bsOpt('upload', 'Upload a file')}
-        ${l.isDefault ? '' : `<div class="sep" role="separator"></div>${bsOpt('rename', 'Rename list')}<div class="sep" role="separator"></div>${bsOpt('delete', 'Delete list', { danger: true })}`}</div></div>`;
+      <div class="bs-body flush"><div class="options">${bsOpt('bulk', COPY.addProducts, { icon: ICON.plus(22) })}${bsOpt('upload', COPY.uploadCsv, { icon: ICON.upload(22) })}
+        ${l.isDefault ? '' : `${bsOpt('rename', 'Rename List', { icon: ICON.pencil(22) })}<div class="sep" role="separator"></div>${bsOpt('delete', 'Delete List', { danger: true, icon: ICON.trash(22) })}`}</div></div>`;
     case 'item': {
       const p = product(BS.skus[0]);
       return `${bsHead(p.name, `${p.brand} · in ${l.name}`)}
@@ -568,7 +579,7 @@ function resultsHtml(rows, { fromFile } = {}) {
   const count = fromFile ? `${plural(rows.length, 'row')}` : `${plural(rows.length, 'result')}`;
   return `<div class="results-head">
       ${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
-      <span>Select all</span><span class="n">${fromFile ? '· ' : ''}${count}${errs.length ? ` · ${errs.length} need attention` : ''}</span>
+      <span>Select All</span><span class="n">${fromFile ? '· ' : ''}${count}${errs.length ? ` · ${errs.length} need attention` : ''}</span>
     </div>
     ${errs.length ? `<div class="attn-summary" role="alert">${errs.length === 1 ? `1 ${fromFile ? 'row needs' : 'entry needs'} attention.` : `${errs.length} ${fromFile ? 'rows' : 'entries'} need attention.`}</div>` : ''}
     ${errs.map(r => `<div class="err-row">
@@ -614,7 +625,7 @@ PAGES['bulk-add'] = () => {
   const sync = () => history.replaceState(null, '', withParams(pageFile() + location.search, { q: text || null }));
   window.rerender = () => {
     const rs = rows();
-    mount(sheet(sheetHeader('Bulk Add', `Adding to ${list.name}`),
+    mount(sheet(sheetHeader(COPY.addProducts, `Adding to ${list.name}`),
       `${field({ id: 'bulk', label: 'SKUs or UPCs', placeholder: 'e.g. 486160, 049301, 819886', value: text, clear: true, attrs: 'enterkeyhint="go" autocapitalize="characters"' })}
        <p class="detail" style="margin-top:-8px">${esc(COPY.bulkHint)}</p>
        ${rs.length ? resultsHtml(rs) : `<div class="empty"><span class="circle"></span><b>${esc(COPY.bulkEmptyTitle)}</b>${esc(COPY.bulkEmptyBody)}</div>`}`,
@@ -665,13 +676,12 @@ PAGES.upload = () => {
 
   if (params.get('step') !== 'review') {
     let chosen = params.get('file') === '1';
-    const draw = () => mount(sheet(sheetHeader('Upload a file', `Adding to ${list.name}`),
-      `<div class="req"><b>Before you upload</b><ul>${COPY.uploadRules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><button type="button" class="link-btn" data-act="template">${esc(COPY.templateLink)}</button></div>
+    const draw = () => mount(sheet(sheetHeader(COPY.uploadCsv, `Adding to ${list.name}`),
+      `<div class="req"><b>Before You Upload</b><ul>${COPY.uploadRules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><button type="button" class="btn btn-secondary btn-block" data-act="template">${esc(COPY.templateLink)}</button></div>
        <button type="button" class="drop" data-act="pick">
-         ${chosen ? `<b>${esc(U.fileName)}</b><span>${esc(U.fileSize)} · ${U.rows.length} rows</span>` : `<b>Tap to choose a CSV file</b><span>or drag and drop it here</span>`}
-       </button>
-       ${chosen ? `<button type="button" class="link-btn" style="align-self:center" data-act="unpick">Choose a different file</button>` : ''}`,
-      `<button type="button" class="btn btn-secondary" data-act="close">Cancel</button><button type="button" class="btn btn-primary" data-act="upload" ${chosen ? '' : 'disabled'}>Upload</button>`, 'split'));
+         ${chosen ? `<b>${esc(U.fileName)}</b><span>${esc(U.fileSize)} · ${U.rows.length} rows</span><span class="link-btn" data-act="unpick">Choose a Different File</span>` : `<b>Tap to choose a CSV file</b><span>or drag and drop it here</span>`}
+       </button>`,
+      `<button type="button" class="btn btn-secondary" data-act="close">Cancel</button><button type="button" class="btn btn-primary" data-act="upload" ${chosen ? '' : 'disabled'}>${ICON.upload(20)}Upload</button>`, 'split'));
     draw();
     app().onclick = e => {
       const t = e.target.closest('[data-act]');
@@ -692,7 +702,7 @@ PAGES.upload = () => {
   const find = k => rows.find(r => r.key === k);
   window.rerender = () => {
     const rs = resolved();
-    mount(sheet(sheetHeader('Upload a file', `Adding to ${list.name} · from ${U.fileName}`),
+    mount(sheet(sheetHeader(COPY.uploadCsv, `Adding to ${list.name} · from ${U.fileName}`),
       `<div class="title-row"><span class="file-chip">${esc(U.fileName)} · ${plural(U.rows.length, 'row')}</span><span class="grow"></span><button type="button" class="link-btn" data-act="replace">Replace file</button></div>
        ${rs.length ? resultsHtml(rs, { fromFile: true }) : `<div class="empty"><b>No rows left</b>Replace the file to start again.</div>`}`,
       resultsFooter(list, rs), 'stacked'));

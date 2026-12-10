@@ -18,7 +18,8 @@ function seedState() {
       orderSel: {},
       orderQty: {},
       prodSel: {},
-      prodQty: {}
+      prodQty: {},
+      hidden: {}
     }
   };
 }
@@ -45,6 +46,7 @@ function resetState() {
 }
 
 let S = loadState();
+if (!S.ba.hidden) S.ba.hidden = {}; // products hidden from Buy Again with its trash
 const commit = () => saveState(S);
 
 /* Nothing starts selected: a fresh visit or reload clears every checkbox (list items, Buy Again
