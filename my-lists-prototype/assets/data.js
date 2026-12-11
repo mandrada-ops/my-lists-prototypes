@@ -187,12 +187,17 @@ const COPY = {
   productsSearchPlaceholder: 'Search your purchases',
   addSelectedToBag: 'Add Selected to Bag',
   outOfStock: 'Out of stock',
+  outOfStockLong: 'This item is out of stock',
+  brandNotAvailable: 'Brand not available',
+  nameHelp: 'Up to 40 characters.',
+  nameTaken: 'You already have a list named "{name}". Try a different name.',
+  enterByRowHint: 'Enter one SKU or UPC per row.',
   bagOutOfScope: 'Bag is out of scope for this prototype',
   notDesignedYet: 'Not designed yet',
   listSorts: [['recent','Recently added'],['name','Name A to Z'],['brand','Brand A to Z'],['price-asc','Price low to high'],['price-desc','Price high to low']],
   orderSorts: [['newest','Newest first'],['oldest','Oldest first'],['total-desc','Order total high to low'],['total-asc','Order total low to high']],
   productSorts: [['recent','Most recently bought'],['often','Most often bought'],['name','Name A to Z'],['price-asc','Price low to high']],
-  filterGroups: [['brand','Brand'],['rating','Customer Rating'],['line','Product Line'],['color','Color'],['type','Type'],['benefit','Benefit']],
+  filterGroups: [['brand','Brand'],['rating','Customer Rating'],['line','Product Line'],['type','Type'],['benefit','Benefit']],
   bulkHint: 'Separate SKUs or UPCs with commas or spaces to add several at once.',
   bulkEmptyTitle: 'Your items will show up here',
   bulkEmptyBody: 'Enter at least one SKU or UPC to start.',
@@ -200,3 +205,8 @@ const COPY = {
   templateLink: 'Download the Template (CSV)',
   templateToast: 'Template downloaded'
 };
+
+/* Path-restricted brands (PAB). Known only once an item is on a list, so the Add Products and Upload
+   sheets never show it. On list pages the row gets the tan "Brand not available" warning, never red. */
+DATA.pab = ['USA-045020'];
+DATA.pab.forEach(sku => { if (DATA.catalog[sku]) DATA.catalog[sku].pab = true; });

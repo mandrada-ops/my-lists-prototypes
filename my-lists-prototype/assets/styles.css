@@ -395,3 +395,13 @@ html.bs-open { overflow: hidden; } /* on html only, so the sticky header keeps s
 .chip.pill .x .pill-x { display: block; width: 16px; height: 16px; }
 .chips-row:has(.pill) { gap: 8px; }
 .clear-all { height: 32px; padding: 4px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Dec 11 Figma update ---------- */
+/* Stock notes: out of stock is red, Brand not available (PAB) is the tan Warning, never red */
+:root { --warning: #865000; }
+.stock-note { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 14px; }
+.stock-note svg { flex: none; }
+.stock-note.is-oos { color: var(--error); }
+.stock-note.is-pab { color: var(--warning); }
+/* Disabled steppers on blocked items show 0 and a $0.00 total */
+.card.is-oos .line-total { color: var(--ink); }

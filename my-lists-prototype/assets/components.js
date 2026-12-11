@@ -17,6 +17,7 @@ const ICON = {
   minus: (s = 18) => svg('<path d="M5 12h14"/>', s, 'stroke-width="1.75"'),
   close: (s = 20) => svg('<path d="M6 6l12 12M18 6 6 18"/>', s, 'stroke-width="1.75"'),
   menu: (s = 28) => svg('<path d="M3 6h18M3 12h18M3 18h18"/>', s, 'stroke-width="1.75"'),
+  warn: (s = 16) => svg('<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.01"/>', s, 'stroke-width="1.6"'),
   alert: (s = 14) => svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>', s),
   user: (s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5z"/></svg>`,
   lists: (s = 28) => svg('<rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M9 6h6M12.6 9.5 10.4 13h3.2l-2.2 3.5"/>', s, 'stroke-width="1.5"'),
@@ -189,27 +190,36 @@ const heart = p => {
   return `<button type="button" class="heart" data-act="fav" data-sku="${p.sku}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} Favorites">${on ? ICON.heartOn() : ICON.heart()}</button>`;
 };
 
-/* HF / Item Card/Mobile: checkbox over the thumbnail, heart top right, stepper on the left, total + trash on the right.
-   Also used for Add Products and Upload results. */
-function itemCard(p, { key, qty, sel, extra, trash = true }) {
-  return `<article class="card ${p.oos ? 'is-oos' : ''}">
+/* Out of stock and Brand not available (PAB) items can't go to the bag: their stepper is disabled at 0.
+   On list pages they can still be selected so they can be deleted. */
+const blocked = p => !!(p.oos || p.pab);
+const stockNote = p => p.oos
+  ? `<span class="stock-note is-oos">${ICON.alert(16)}${esc(COPY.outOfStockLong)}</span><button type="button" class="notify" data-act="notify">Notify Me When It's Back</button>`
+  : p.pab ? `<span class="stock-note is-pab">${ICON.warn(16)}${esc(COPY.brandNotAvailable)}</span>` : '';
+
+/* HF / Item Card/Mobile: checkbox over the thumbnail, heart top right; total and trash on the left,
+   quantity stepper on the right. Also used for Add Products and Upload results.
+   selectBlocked: blocked items can be selected (list pages, for delete). */
+function itemCard(p, { key, qty, sel, extra, trash = true, selectBlocked = false }) {
+  const b = blocked(p), canSel = !b || selectBlocked;
+  return `<article class="card ${b ? 'is-oos' : ''}">
     <div class="top">
-      <div class="thumb-wrap">${thumb(p, 80)}${checkbox(sel && !p.oos, `data-act="sel" data-key="${esc(key)}" ${p.oos ? 'disabled' : ''}`, `Select ${p.name}`)}</div>
+      <div class="thumb-wrap">${thumb(p, 80)}${checkbox(sel && canSel, `data-act="sel" data-key="${esc(key)}" ${canSel ? '' : 'disabled'}`, `Select ${p.name}`)}</div>
       <div class="info">
         <span class="brand">${esc(p.brand)}</span>
         <span class="name">${esc(p.name)}</span>
         <span class="detail">SKU ${p.sku} · ${esc(p.meta)}</span>
         <span class="price">${money(p.price)} ea</span>
         ${extra ? `<span class="extra">${esc(extra)}</span>` : ''}
-        ${p.oos ? `<span class="oos-line">${esc(COPY.outOfStock)}</span><button type="button" class="notify" data-act="notify">Notify Me When It's Back</button>` : ''}
+        ${stockNote(p)}
       </div>
       ${heart(p)}
     </div>
     <div class="bottom">
-      ${stepper(qty, key, { disabled: p.oos })}
-      <span class="grow"></span>
-      <span class="line-total">${money(p.price * qty)}</span>
+      <span class="line-total">${money(b ? 0 : p.price * qty)}</span>
       ${trash ? `<button type="button" class="trash" data-act="trash" data-key="${esc(key)}" aria-label="Remove ${esc(p.name)}">${ICON.trash()}</button>` : ''}
+      <span class="grow"></span>
+      ${stepper(b ? 0 : qty, key, { disabled: b })}
     </div>
   </article>`;
 }

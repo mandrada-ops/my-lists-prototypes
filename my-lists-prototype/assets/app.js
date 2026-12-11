@@ -117,14 +117,16 @@ PAGES.list = () => {
     'price-desc': (a, b) => product(b.sku).price - product(a.sku).price
   };
   const visible = () => l.items.filter(i => { const p = product(i.sku); return matches(p, st.q) && passesFilters(p, st.filters); }).sort(sorters[st.sort] || sorters.recent);
-  const selectedRows = () => visible().filter(i => i.sel && !product(i.sku).oos);
+  /* Selected rows can be deleted; only rows that can be bought go to the bag */
+  const selectedRows = () => visible().filter(i => i.sel);
+  const bagRows = () => selectedRows().filter(i => !blocked(product(i.sku)));
   const find = k => l.items.find(i => i.sku === k);
 
   window.rerender = () => {
     const rows = visible();
-    const selectable = rows.filter(i => !product(i.sku).oos);
-    const sel = selectedRows();
-    const total = sel.reduce((a, i) => a + product(i.sku).price * i.qty, 0);
+    const selectable = rows;
+    const sel = selectedRows(), toBag = bagRows();
+    const total = toBag.reduce((a, i) => a + product(i.sku).price * i.qty, 0);
     const limit = DATA.pageSize.list;
     const shown = st.more ? rows : rows.slice(0, limit);
     const fc = filterCount(st.filters);
@@ -132,7 +134,7 @@ PAGES.list = () => {
       ? `<div class="empty"><span class="circle"></span><b>No items yet</b>Use ••• to add products or upload a CSV file.</div>`
       : !rows.length
         ? noMatch(l, st.q)
-        : `<div class="items">${shown.map(i => itemCard(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true })).join('')}</div>
+        : `<div class="items">${shown.map(i => itemCard(product(i.sku), { key: i.sku, qty: i.qty, sel: i.sel, trash: true, selectBlocked: true })).join('')}</div>
            ${loadMore(shown.length, rows.length, 'Items', 'more')}`;
     mount(`${siteHeader()}
       <main class="content">
@@ -140,8 +142,8 @@ PAGES.list = () => {
         <div class="title-row">${listIcon(l.id, 32)}<h1>${esc(l.name)}</h1><span class="grow"></span>
           <button type="button" class="dots" data-act="list-actions" aria-label="List actions" aria-haspopup="dialog">${ICON.more()}</button></div>
         <p class="meta-line">${plural(l.items.length, 'item')} · Updated ${esc(l.updated)}</p>
-        ${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
-        <div class="tools-row">${sortSelect('sort', COPY.listSorts, st.sort)}${filterButton(sheetUrl(withParams(`filter.html?list=${encodeURIComponent(id)}`, { q: st.q, ...filterParams(st.filters) })), fc)}</div>
+        ${l.items.length ? `${field({ id: 'search', label: COPY.listSearchLabel, placeholder: COPY.listSearchLabel, value: st.q, clear: true, attrs: 'enterkeyhint="search"' })}
+        <div class="tools-row">${sortSelect('sort', COPY.listSorts, st.sort)}${filterButton(sheetUrl(withParams(`filter.html?list=${encodeURIComponent(id)}`, { q: st.q, ...filterParams(st.filters) })), fc)}</div>` : ''}
         ${chipsRow(st.filters, rows.length, l.items.length)}
         ${l.items.length && rows.length ? `<div class="toolbar">
           ${checkbox(triState(selectable.filter(i => i.sel).length, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
@@ -150,7 +152,7 @@ PAGES.list = () => {
         </div>` : ''}
         ${body}
       </main>
-      <div class="sticky-bar"><button type="button" class="btn btn-primary btn-block" data-act="to-bag" ${sel.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button></div>`);
+      <div class="sticky-bar"><button type="button" class="btn btn-primary btn-block" data-act="to-bag" ${toBag.length ? '' : 'disabled'}>${esc(COPY.addSelectedToBag)} · ${money(total)}</button></div>`);
   };
   rerender();
 
@@ -165,7 +167,7 @@ PAGES.list = () => {
     if (!t || itemClick(t, model)) return;
     const a = t.dataset.act;
     if (a === 'all') {
-      const selectable = visible().filter(i => !product(i.sku).oos);
+      const selectable = visible();
       const on = !selectable.every(i => i.sel);
       selectable.forEach(i => { i.sel = on; });
       commit(); rerender();
@@ -186,7 +188,7 @@ PAGES.list = () => {
     if (a === 'chip') { st.filters[t.dataset.k] = st.filters[t.dataset.k].filter(v => v !== t.dataset.v); sync(); rerender(); }
     if (a === 'clear-filters') { st.filters = readFilters(new URLSearchParams()); sync(); rerender(); }
     if (a === 'to-bag') {
-      const rows = selectedRows();
+      const rows = bagRows();
       const n = addToBag(rows.map(i => ({ sku: i.sku, qty: i.qty })));
       rerender();
       toast(`${plural(n, 'item')} added to your bag`, viewBag);
@@ -251,7 +253,7 @@ PAGES['buy-again'] = () => {
   function selectedOrderRows() {
     const rows = [];
     DATA.orders.forEach(o => o.items.forEach(([sku, q]) => {
-      if (S.ba.orderSel[`${o.id}|${sku}`] && !product(sku).oos) rows.push({ sku, qty: orderQty(o.id, sku, q) });
+      if (S.ba.orderSel[`${o.id}|${sku}`] && !blocked(product(sku))) rows.push({ sku, qty: orderQty(o.id, sku, q) });
     }));
     return rows;
   }
@@ -264,7 +266,7 @@ PAGES['buy-again'] = () => {
     }[st.sort] || ((a, b) => b.last.localeCompare(a.last));
     return prodRows.filter(r => { const p = product(r.sku); return matches(p, st.q) && passesFilters(p, st.filters); }).sort(s);
   }
-  const selectedProductRows = () => prodRows.filter(r => S.ba.prodSel[r.sku] && !product(r.sku).oos).map(r => ({ sku: r.sku, qty: pQty(r) }));
+  const selectedProductRows = () => prodRows.filter(r => S.ba.prodSel[r.sku] && !blocked(product(r.sku))).map(r => ({ sku: r.sku, qty: pQty(r) }));
 
   function ordersHtml() {
     const all = visibleOrders();
@@ -275,7 +277,7 @@ PAGES['buy-again'] = () => {
       const head = o.date !== lastDate ? `<div class="date-head">${fmtLongDay(o.date)}</div>` : '';
       lastDate = o.date;
       const open = st.open.includes(o.id);
-      const inStock = items.filter(([sku]) => !product(sku).oos);
+      const inStock = items.filter(([sku]) => !blocked(product(sku)));
       const nSel = inStock.filter(([sku]) => S.ba.orderSel[`${o.id}|${sku}`]).length;
       const lim = DATA.pageSize.orderItems;
       const showAll = st.omore.includes(o.id);
@@ -300,14 +302,13 @@ PAGES['buy-again'] = () => {
   function productsHtml() {
     const rows = visibleProducts();
     const shown = rows.slice(0, st.pages * DATA.pageSize.products);
-    const selectable = rows.filter(r => !product(r.sku).oos);
+    const selectable = rows.filter(r => !blocked(product(r.sku)));
     const nSel = selectable.filter(r => S.ba.prodSel[r.sku]).length;
     return `<div class="toolbar">
         ${checkbox(triState(nSel, selectable.length), `data-act="all" ${selectable.length ? '' : 'disabled'}`, 'Select all')}
         <span>Select All (${rows.length})</span><span class="grow"></span><span class="n">${selectedProductRows().length} selected</span>
-        <button type="button" class="trash" data-act="remove-sel" aria-label="Remove selected from Buy Again" ${selectedProductRows().length ? '' : 'disabled'}>${ICON.trash()}</button>
       </div>
-      ${rows.length ? `<div class="items">${shown.map(r => itemCard(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], trash: true, extra: `Last bought ${fmtDay(r.last)} · ${r.times}×` })).join('')}</div>
+      ${rows.length ? `<div class="items">${shown.map(r => itemCard(product(r.sku), { key: r.sku, qty: pQty(r), sel: !!S.ba.prodSel[r.sku], trash: false, extra: `Last bought ${fmtDay(r.last)} · ${r.times}×` })).join('')}</div>
       ${loadMore(shown.length, rows.length, 'Products', 'load-more', DATA.pageSize.products)}`
       : `<div class="empty"><b>No matches</b>Try a different search or clear the filters.</div>`}`;
   }
@@ -344,18 +345,8 @@ PAGES['buy-again'] = () => {
     qty: k => S.ba.prodQty[k] || prodRows.find(r => r.sku === k).lastQty,
     setQty: (k, n) => { S.ba.prodQty[k] = n; commit(); rerender(); },
     toggle: k => { S.ba.prodSel[k] = !S.ba.prodSel[k]; commit(); rerender(); },
-    remove: k => hideFromBuyAgain([k])
+    remove: () => {} // copy-to-list and delete are out of the Buy Again MVP
   };
-  /* Trash in Buy Again hides products from this view (with Undo); past orders are untouched */
-  function hideFromBuyAgain(skus) {
-    if (!skus.length) return;
-    const before = { ...S.ba.hidden };
-    skus.forEach(k => { S.ba.hidden[k] = true; S.ba.prodSel[k] = false; }); commit();
-    const n = skus.length;
-    toast(n === 1 ? 'Removed from Buy Again' : `${n} products removed from Buy Again`, { label: 'Undo', type: 'undoBaHide', hidden: before });
-    prodRows.splice(0, prodRows.length, ...buyAgainProducts().filter(r => !S.ba.hidden[r.sku]));
-    rerender();
-  }
 
   app().onclick = e => {
     const t = e.target.closest('[data-act]');
@@ -366,19 +357,18 @@ PAGES['buy-again'] = () => {
     if (a === 'order-more') { st.omore.push(oid); sync(); rerender(); }
     if (a === 'order-sel') {
       const o = DATA.orders.find(x => x.id === oid);
-      const items = o.items.filter(([sku]) => !product(sku).oos && passesFilters(product(sku), st.filters));
+      const items = o.items.filter(([sku]) => !blocked(product(sku)) && passesFilters(product(sku), st.filters));
       const on = !items.every(([sku]) => S.ba.orderSel[`${oid}|${sku}`]);
       items.forEach(([sku]) => { S.ba.orderSel[`${oid}|${sku}`] = on; });
       commit(); rerender();
     }
     if (a === 'all') {
-      const rows = visibleProducts().filter(r => !product(r.sku).oos);
+      const rows = visibleProducts().filter(r => !blocked(product(r.sku)));
       const on = !rows.every(r => S.ba.prodSel[r.sku]);
       rows.forEach(r => { S.ba.prodSel[r.sku] = on; });
       commit(); rerender();
     }
     if (a === 'load-more') { st.pages++; sync(); rerender(); }
-    if (a === 'remove-sel') hideFromBuyAgain(selectedProductRows().map(r => r.sku));
     if (a === 'clear') { st.q = ''; sync(); rerender(); $('#search').focus(); }
     if (a === 'chip') { st.filters[t.dataset.k] = st.filters[t.dataset.k].filter(v => v !== t.dataset.v); sync(); rerender(); }
     if (a === 'clear-filters') { st.filters = readFilters(new URLSearchParams()); sync(); rerender(); }
@@ -413,7 +403,9 @@ const listOr404 = id => { const l = getList(id); if (!l) location.replace('hub.h
    open on top of the hub or list instead of replacing it.
    ========================================================= */
 const BS = { kind: null, list: null, skus: [], value: '', error: '', pick: null };
-const NAME_HELP = "Up to 40 characters. Use a name you'll recognize, like a day or a station.";
+const NAME_HELP = COPY.nameHelp;
+/* V4-D2b / M-15b: a name another list already uses shows the error right away and disables Save */
+const nameTaken = (v, selfId) => { const t = v.trim().toLowerCase(), hit = t && S.lists.find(x => x.id !== selfId && x.name.toLowerCase() === t); return hit ? COPY.nameTaken.replace('{name}', hit.name) : ''; };
 const bsRoot = () => {
   let r = $('#bs-root');
   if (!r) { r = document.createElement('div'); r.id = 'bs-root'; ($('.phone') || document.body).appendChild(r); r.onclick = bsClick; r.oninput = bsInput; r.onkeydown = bsKey; }
@@ -455,8 +447,8 @@ function bsHtml() {
         </button>`).join('') || '<p class="detail" style="padding:16px">No other lists yet.</p>'}</div></div>
       ${bsFoot('transfer', `${verb} ${plural(n, 'item')}`, { disabled: !BS.pick })}`;
     }
-    case 'create': return `${bsHead('Create a list')}<div class="bs-body">${nameField()}</div>${bsFoot('create-ok', 'Create list', { disabled: !BS.value.trim() })}`;
-    case 'rename': return `${bsHead('Rename list')}<div class="bs-body">${nameField()}</div>${bsFoot('rename-ok', 'Save', { disabled: !BS.value.trim() })}`;
+    case 'create': return `${bsHead('Create a list')}<div class="bs-body">${nameField()}</div>${bsFoot('create-ok', 'Create list', { disabled: !BS.value.trim() || !!BS.error })}`;
+    case 'rename': return `${bsHead('Rename List')}<div class="bs-body">${nameField()}</div>${bsFoot('rename-ok', 'Save', { disabled: !BS.value.trim() || !!BS.error })}`;
     case 'delete': return `${bsHead(`Delete ${l.name}?`)}
       <div class="bs-body"><p class="sheet-text">This removes the list and its ${plural(l.items.length, 'item')}. The products stay in your other lists and your past orders. This can't be undone.</p></div>
       ${bsFoot('delete-ok', 'Delete list', { danger: true })}`;
@@ -488,7 +480,7 @@ const isOpenSheet = () => !!BS.kind;
 
 function bsName(selfId) {
   const v = BS.value.trim();
-  BS.error = !v ? 'Give your list a name.' : S.lists.some(x => x.id !== selfId && x.name.toLowerCase() === v.toLowerCase()) ? 'You already have a list with this name.' : '';
+  BS.error = !v ? 'Give your list a name.' : nameTaken(v, selfId);
   if (BS.error) { bsRender(false); $('#bs-name').focus(); return null; }
   return v;
 }
@@ -540,9 +532,11 @@ function bsRename() {
 function bsInput(e) {
   if (e.target.id !== 'bs-name') return;
   BS.value = e.target.value;
-  const ok = $('.bs-foot .btn-primary'); if (ok) ok.disabled = !BS.value.trim();
+  const err = nameTaken(BS.value, BS.kind === 'rename' ? BS.list.id : null), errChanged = err !== BS.error;
+  BS.error = err;
+  const ok = $('.bs-foot .btn-primary'); if (ok) ok.disabled = !BS.value.trim() || !!err;
   const ctl = e.target.closest('.control');
-  if (ctl && !!BS.value !== !!ctl.querySelector('.clear')) { const pos = e.target.selectionStart; bsRender(false); const f = $('#bs-name'); f.focus(); f.setSelectionRange(pos, pos); }
+  if (ctl && (errChanged || !!BS.value !== !!ctl.querySelector('.clear'))) { const pos = e.target.selectionStart; bsRender(false); const f = $('#bs-name'); f.focus(); f.setSelectionRange(pos, pos); }
 }
 function bsKey(e) {
   if (e.target.id === 'bs-name' && e.key === 'Enter') { e.preventDefault(); BS.kind === 'create' ? bsCreate() : bsRename(); }
@@ -590,19 +584,16 @@ function resultsHtml(rows, { fromFile } = {}) {
       </div>
       <div class="msg">${ICON.alert()}<span>${esc(r.error)}</span></div>
     </div>`).join('')}
-    <div class="results">${items.map(r => compactCard(product(r.sku), { key: r.key, qty: r.qty, sel: r.sel, extra: r.row ? `Row ${r.row}` : '', trash: true })).join('')}</div>`;
+    <div class="results">${items.map(r => compactCard({ ...product(r.sku), pab: false }, { key: r.key, qty: r.qty, sel: r.sel, extra: r.row ? `Row ${r.row}` : '', trash: true })).join('')}</div>`;
 }
 function resultsFooter(list, rows) {
   const sel = rows.filter(r => !r.error && r.sel && !product(r.sku).oos);
-  const total = sel.reduce((a, r) => a + product(r.sku).price * r.qty, 0);
-  return `<button type="button" class="btn btn-secondary btn-block" data-act="to-list" ${sel.length ? '' : 'disabled'}>Add to ${esc(list.name)}</button>
-    <button type="button" class="btn btn-primary btn-block" data-act="to-bag" ${sel.length ? '' : 'disabled'}>Add to Bag · ${money(total)}</button>`;
+  return `<button type="button" class="btn btn-primary btn-block" data-act="to-list" ${sel.length ? '' : 'disabled'}>Add to ${esc(list.name)}</button>`;
 }
 function finishResults(a, list, rows) {
   const sel = rows.filter(r => !r.error && r.sel && !product(r.sku).oos).map(r => ({ sku: r.sku, qty: r.qty }));
   if (!sel.length) return;
   if (a === 'to-list') { mergeIntoList(list, sel); commit(); closeSheet({ msg: `${plural(sel.length, 'item')} added to ${list.name}` }); }
-  if (a === 'to-bag') { addToBag(sel); closeSheet({ msg: `${plural(sel.length, 'item')} added to your bag`, action: viewBag }); }
 }
 
 /* M-8 / M-9 · Bulk Add. The text box is the source of truth; rows are derived from it. */
@@ -664,7 +655,7 @@ PAGES['bulk-add'] = () => {
     const a = t.dataset.act;
     if (a === 'clear') { text = ''; sync(); rerender(); $('#bulk').focus(); }
     if (a === 'all') { const rs = rows().filter(r => !r.error && !product(r.sku).oos); const on = !rs.every(r => r.sel); rs.forEach(r => { picked[r.key] = on; }); rerender(); }
-    if (a === 'to-list' || a === 'to-bag') finishResults(a, list, rows());
+    if (a === 'to-list') finishResults(a, list, rows());
   };
 };
 
@@ -726,7 +717,7 @@ PAGES.upload = () => {
     const a = t.dataset.act;
     if (a === 'replace') swapSheet(`upload.html?list=${id}&step=choose`);
     if (a === 'all') { const rs = resolved().filter(r => !r.error && !product(r.sku).oos); const on = !rs.every(r => r.sel); rs.forEach(r => { find(r.key).sel = on; }); rerender(); }
-    if (a === 'to-list' || a === 'to-bag') finishResults(a, list, resolved());
+    if (a === 'to-list') finishResults(a, list, resolved());
   };
 };
 
